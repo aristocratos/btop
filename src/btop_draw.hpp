@@ -88,7 +88,7 @@ namespace Draw {
 
 	//* Class holding a percentage meter
 	class Meter {
-		int width;
+		int width = 0;
 		string color_gradient;
 		bool invert;
 		array<string, 101> cache;
