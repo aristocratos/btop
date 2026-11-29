@@ -1280,7 +1280,7 @@ namespace Mem {
 				};
 				if (has_zram) {
 					add_swap_meters(zram_names);
-					add_swap_meters(disk_swap_names);
+					if (has_disk_swap) add_swap_meters(disk_swap_names);
 				}
 				else
 					add_swap_meters(swap_names);
@@ -1363,7 +1363,7 @@ namespace Mem {
 		if (show_swap and has_swap and not swap_disk) {
 			if (has_zram) {
 				comb_names.insert(comb_names.end(), zram_names.begin(), zram_names.end());
-				comb_names.insert(comb_names.end(), disk_swap_names.begin(), disk_swap_names.end());
+				if (has_disk_swap) comb_names.insert(comb_names.end(), disk_swap_names.begin(), disk_swap_names.end());
 			}
 			else
 				comb_names.insert(comb_names.end(), swap_names.begin(), swap_names.end());
@@ -2489,7 +2489,7 @@ namespace Draw {
 			else
 				mem_width = width - 1;
 
-			const int swap_sections = has_swap and not swap_disk ? (has_zram ? 2 : 1) : 0;
+			const int swap_sections = has_swap and not swap_disk ? (has_zram and has_disk_swap ? 2 : 1) : 0;
 			item_height = 4 + 2 * swap_sections;
 			if (height - (2 + swap_sections) > 2 * item_height)
 				mem_size = 3;

@@ -265,7 +265,7 @@ namespace Cpu {
 namespace Mem {
 	extern string box;
 	extern int x, y, width, height, min_width, min_height;
-	extern bool has_swap, has_zram, shown, redraw;
+	extern bool has_swap, has_zram, has_disk_swap, shown, redraw;
 	const array mem_names { "used"s, "available"s, "cached"s, "free"s };
 	const array swap_names { "swap_used"s, "swap_free"s };
 	const array zram_names { "zram_used"s, "zram_free"s };

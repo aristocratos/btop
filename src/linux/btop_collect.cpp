@@ -2304,6 +2304,7 @@ static auto convert_ascii_escapes(const std::string& input) -> std::string {
 namespace Mem {
 	bool has_swap{};
 	bool has_zram{};
+	bool has_disk_swap{};
 	vector<string> fstab;
 	fs::file_time_type fstab_time;
 	int disk_ios{};
@@ -2413,7 +2414,7 @@ namespace Mem {
 		meminfo.close();
 
 		//? Read per-device swap info from /proc/swaps (sizes are in KiB)
-		const bool had_zram = has_zram;
+		const bool had_zram = has_zram, had_disk_swap = has_disk_swap;
 		has_zram = false;
 		if (show_swap or swap_disk) {
 			ifstream swaps(Shared::procPath / "swaps");
@@ -2447,7 +2448,8 @@ namespace Mem {
 		mem.stats.at("zram_free") = mem.stats.at("zram_total") - mem.stats.at("zram_used");
 		mem.stats.at("disk_swap_free") = mem.stats.at("disk_swap_total") - mem.stats.at("disk_swap_used");
 		has_zram = mem.stats.at("zram_total") > 0;
-		if (has_zram != had_zram) redraw = true;
+		has_disk_swap = mem.stats.at("disk_swap_total") > 0;
+		if (has_zram != had_zram or has_disk_swap != had_disk_swap) redraw = true;
 
 		//? Calculate percentages
 		for (const auto& name : mem_names) {
@@ -2634,7 +2636,8 @@ namespace Mem {
 					//? Remove disks no longer mounted or filtered out
 					if (swap_disk and has_swap) {
 						if (has_zram) found.push_back("zram");
-						found.push_back("swap");
+						//? With zram, the swap entry only shows disk-backed swap, so skip it when there is none
+						if (not has_zram or has_disk_swap) found.push_back("swap");
 					}
 					for (auto it = disks.begin(); it != disks.end();) {
 						if (not v_contains(found, it->first))
@@ -2717,14 +2720,16 @@ namespace Mem {
 						disks.at("zram").used_percent = mem.percent.at("zram_used").back();
 						disks.at("zram").free_percent = mem.percent.at("zram_free").back();
 					}
-					mem.disks_order.push_back("swap");
-					if (not disks.contains("swap")) disks["swap"] = {"", "swap", "swap"};
-					const string prefix = has_zram ? "disk_swap" : "swap";
-					disks.at("swap").total = mem.stats.at(prefix + "_total");
-					disks.at("swap").used = mem.stats.at(prefix + "_used");
-					disks.at("swap").free = mem.stats.at(prefix + "_free");
-					disks.at("swap").used_percent = mem.percent.at(prefix + "_used").back();
-					disks.at("swap").free_percent = mem.percent.at(prefix + "_free").back();
+					if (not has_zram or has_disk_swap) {
+						mem.disks_order.push_back("swap");
+						if (not disks.contains("swap")) disks["swap"] = {"", "swap", "swap"};
+						const string prefix = has_zram ? "disk_swap" : "swap";
+						disks.at("swap").total = mem.stats.at(prefix + "_total");
+						disks.at("swap").used = mem.stats.at(prefix + "_used");
+						disks.at("swap").free = mem.stats.at(prefix + "_free");
+						disks.at("swap").used_percent = mem.percent.at(prefix + "_used").back();
+						disks.at("swap").free_percent = mem.percent.at(prefix + "_free").back();
+					}
 				}
 				for (const auto& name : last_found)
 					#ifdef SNAPPED
