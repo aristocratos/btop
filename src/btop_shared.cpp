@@ -183,14 +183,14 @@ bool set_priority(pid_t pid, int priority) {
 			try {
 				std::regex regex { filter.substr(1), std::regex::extended };
 				return std::regex_search(std::to_string(proc.pid), regex) || std::regex_search(proc.name, regex) ||
-							 std::regex_match(proc.cmd, regex) || std::regex_search(proc.user, regex);
+							 std::regex_search(proc.container, regex) || std::regex_match(proc.cmd, regex) || std::regex_search(proc.user, regex);
 			} catch (std::regex_error& /* unused */) {
 				return false;
 			}
 		}
 
 		return std::to_string(proc.pid).contains(filter) || s_contains_ic(proc.name, filter) ||
-					 s_contains_ic(proc.cmd, filter) || s_contains_ic(proc.user, filter);
+					 s_contains_ic(proc.container, filter) || s_contains_ic(proc.cmd, filter) || s_contains_ic(proc.user, filter);
 	}
 
 	void _tree_gen(proc_info& cur_proc, vector<proc_info>& in_procs, vector<tree_proc>& out_procs,

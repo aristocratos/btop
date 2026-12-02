@@ -28,6 +28,8 @@ tab-size = 4
 #include <optional>
 #include <ranges>
 #include <string_view>
+#include <chrono>
+#include <sstream>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -3099,6 +3101,38 @@ namespace Net {
 }
 
 namespace Proc {
+	//* Docker container name from its full id, read from the engine's config (falls back to the short id)
+	string docker_name(const string& id) {
+		static std::unordered_map<string, string> names;
+		if (auto it = names.find(id); it != names.end()) return it->second;
+		std::ifstream cfg("/var/lib/docker/containers/" + id + "/config.v2.json");
+		if (cfg.good()) {
+			string json((std::istreambuf_iterator<char>(cfg)), std::istreambuf_iterator<char>());
+			const string key = "\"Name\":\"/";
+			if (auto k = json.find(key); k != string::npos) {
+				k += key.size();
+				if (auto e = json.find('"', k); e != string::npos and e > k) return names[id] = json.substr(k, e - k);
+			}
+		}
+		return id.substr(0, 12);
+	}
+
+	//* Docker container name for a pid, read from its cgroup (cgroup v2 "docker-<id>.scope" or v1 "/docker/<id>")
+	static string container_of(const std::filesystem::path& proc_dir) {
+		std::ifstream cg(proc_dir / "cgroup");
+		string line;
+		while (cg.good() and getline(cg, line)) {
+			for (const string tag : {"docker-", "/docker/"}) {
+				auto pos = line.find(tag);
+				if (pos == string::npos) continue;
+				pos += tag.size();
+				if (line.size() >= pos + 64 and line.find_first_not_of("0123456789abcdef", pos) >= pos + 64)
+					return docker_name(line.substr(pos, 64));
+			}
+		}
+		return "";
+	}
+
 
 	vector<proc_info> current_procs;
 	std::unordered_map<string, string> uid_user;
@@ -3361,6 +3395,8 @@ namespace Proc {
 					}
 					pread.close();
 					if (not new_proc.cmd.empty()) new_proc.cmd.pop_back();
+
+					new_proc.container = container_of(d.path());
 
 					pread.open(d.path() / "status");
 					if (not pread.good()) continue;
@@ -3655,5 +3691,104 @@ namespace Tools {
 			catch (const std::out_of_range&) {}
 		}
         throw std::runtime_error(fmt::format("Failed to get uptime from {}", Shared::procPath / "uptime"));
+	}
+}
+
+namespace Dock {
+	vector<container_info> containers;
+
+	struct prev_sample {
+		uint64_t cpu_usec{}, rx{}, tx{};
+		std::chrono::steady_clock::time_point at;
+	};
+
+	//? First number after <key> in a cgroup file ("key value" lines), or the lone number if <key> is empty
+	static uint64_t read_cg(const fs::path& file, const string& key = "") {
+		std::ifstream f(file);
+		if (not f.good()) return 0;
+		if (key.empty()) {
+			uint64_t v{};
+			f >> v;
+			return v;
+		}
+		string k;
+		uint64_t v;
+		while (f >> k >> v) if (k == key) return v;
+		return 0;
+	}
+
+	//? Sum of rx/tx bytes over all non-loopback interfaces in the network namespace of <pid>
+	static void read_net(const string& pid, uint64_t& rx, uint64_t& tx) {
+		std::ifstream f(fs::path("/proc") / pid / "net" / "dev");
+		string line;
+		getline(f, line); getline(f, line);
+		while (getline(f, line)) {
+			const auto colon = line.find(':');
+			if (colon == string::npos) continue;
+			if (ltrim(line.substr(0, colon)) == "lo") continue;
+			std::istringstream in(line.substr(colon + 1));
+			uint64_t v, r{}, t{};
+			for (int i = 0; i < 9 and in >> v; ++i) {
+				if (i == 0) r = v;
+				if (i == 8) t = v;
+			}
+			rx += r; tx += t;
+		}
+	}
+
+	auto collect(bool no_update) -> vector<container_info>& {
+		if (Runner::stopping or (no_update and not containers.empty())) return containers;
+		static std::unordered_map<string, prev_sample> prev;
+		static const uint64_t host_mem = (uint64_t)sysconf(_SC_PHYS_PAGES) * sysconf(_SC_PAGESIZE);
+		const auto now = std::chrono::steady_clock::now();
+
+		vector<container_info> found;
+		std::unordered_map<string, prev_sample> current;
+		std::error_code ec;
+		for (const fs::path root : {"/sys/fs/cgroup/system.slice", "/sys/fs/cgroup/docker"}) {
+			for (const auto& d : fs::directory_iterator(root, ec)) {
+				const string fname = d.path().filename();
+				string id;
+				if (fname.starts_with("docker-") and fname.ends_with(".scope")) id = fname.substr(7, fname.size() - 13);
+				else if (root.filename() == "docker") id = fname;
+				if (id.size() != 64 or id.find_first_not_of("0123456789abcdef") != string::npos) continue;
+
+				container_info c;
+				c.id = id;
+				c.name = Proc::docker_name(id);
+				const auto& dir = d.path();
+				c.pids = read_cg(dir / "pids.current");
+				const uint64_t mem_cur = read_cg(dir / "memory.current");
+				const uint64_t inactive = read_cg(dir / "memory.stat", "inactive_file");
+				c.mem = mem_cur > inactive ? mem_cur - inactive : mem_cur;
+				c.mem_limit = read_cg(dir / "memory.max");
+				if (c.mem_limit == 0 or c.mem_limit > host_mem) c.mem_limit = host_mem;
+
+				prev_sample cur;
+				cur.at = now;
+				cur.cpu_usec = read_cg(dir / "cpu.stat", "usage_usec");
+				std::ifstream procs(dir / "cgroup.procs");
+				string pid;
+				if (getline(procs, pid) and not pid.empty()) read_net(pid, cur.rx, cur.tx);
+
+				if (auto it = prev.find(id); it != prev.end()) {
+					const double dt = std::chrono::duration<double>(cur.at - it->second.at).count();
+					if (dt > 0) {
+						if (cur.cpu_usec >= it->second.cpu_usec) c.cpu_p = (cur.cpu_usec - it->second.cpu_usec) / (dt * 1e6) * 100;
+						if (cur.rx >= it->second.rx) c.net_rx = (cur.rx - it->second.rx) / dt;
+						if (cur.tx >= it->second.tx) c.net_tx = (cur.tx - it->second.tx) / dt;
+					}
+				}
+				current[id] = cur;
+				found.push_back(std::move(c));
+			}
+		}
+		prev = std::move(current);
+
+		rng::sort(found, [](const auto& a, const auto& b) {
+			return a.cpu_p != b.cpu_p ? a.cpu_p > b.cpu_p : a.mem > b.mem;
+		});
+		containers = std::move(found);
+		return containers;
 	}
 }

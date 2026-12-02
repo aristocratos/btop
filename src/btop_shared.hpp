@@ -362,7 +362,27 @@ namespace Net {
 	string draw(const net_info& net, bool force_redraw = false, bool data_same = false);
 }
 
+namespace Dock {
+	extern int x, y, width, height, min_width, min_height;
+	extern bool shown, redraw;
+	extern string box;
+
+	//* Running docker container, read from its cgroup
+	struct container_info {
+		string id, name;
+		uint64_t pids{}, mem{}, mem_limit{};
+		double cpu_p{}, net_rx{}, net_tx{};   // cpu in % of one core, net in bytes/s
+	};
+
+	//* Collect running containers from the cgroup tree
+	auto collect(bool no_update = false) -> vector<container_info>&;
+
+	//* Draw contents of docker box using <containers> as source
+	string draw(const vector<container_info>& containers, bool force_redraw = false, bool data_same = false);
+}
+
 namespace Proc {
+	string docker_name(const string& id);
 	extern atomic<int> numpids;
 
 	extern string box;
@@ -387,6 +407,7 @@ namespace Proc {
 		string name{};          // defaults to ""
 		string cmd{};           // defaults to ""
 		string short_cmd{};     // defaults to ""
+		string container{};     // docker container name, "" if none
 		size_t threads{};
 		int name_offset{};
 		string user{};          // defaults to ""

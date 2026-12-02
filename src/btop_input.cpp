@@ -259,6 +259,14 @@ namespace Input {
 					Runner::run("all", false, true);
 					return;
 				}
+				else if (key == "D") {
+					atomic_wait(Runner::active);
+					Config::current_preset = std::nullopt;
+					Config::toggle_box("docker");
+					Draw::calcSizes();
+					Runner::run("all", false, true);
+					return;
+				}
 				else if (is_in(key, "p", "P") and Config::getS("disable_presets") != "All") {
 					if (Config::getS("disable_presets") == "Default" and Config::preset_list.size() <= 1) return;
 					atomic_wait(Runner::active);

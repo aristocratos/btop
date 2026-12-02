@@ -1600,6 +1600,74 @@ namespace Net {
 
 }
 
+namespace Dock {
+	int x = 1, y = 1, width = 0, height = 0, min_width = 40, min_height = 8;
+	bool shown = false, redraw = true;
+	string box;
+
+	string draw(const vector<container_info>& containers, bool force_redraw, bool data_same) {
+		if (Runner::stopping) return "";
+		if (force_redraw) redraw = true;
+		string out;
+		out.reserve(width * height);
+		const string line_color = Theme::c("proc_box");
+		if (redraw) out = box;
+
+		const int iw = width - 2;
+		const bool show_net = iw >= 75;
+		const int meter_w = iw >= 55 ? 6 : 0;
+		const int pids_w = 5, mem_w = 7, rate_w = 8, cpu_w = 6;
+		const int fixed = 1 + pids_w + 1 + mem_w + 1 + (show_net ? 2 * (rate_w + 1) : 0) + (meter_w ? meter_w + 1 : 0) + cpu_w;
+		const int name_w = max(4, iw - fixed - 1);
+
+		//? Title with running count, drawn every cycle over the box line
+		out += Mv::to(y, x + 10) + line_color + Symbols::h_line * 12
+			+ Mv::to(y, x + 10) + Symbols::title_left + Fx::b + Theme::c("title") + to_string(containers.size()) + " running"
+			+ Fx::ub + line_color + Symbols::title_right;
+
+		//? Header
+		string head = ljust("Container", name_w) + ' ' + rjust("Pids", pids_w) + ' ' + rjust("Mem", mem_w) + ' ';
+		if (show_net) head += rjust("Net in", rate_w) + ' ' + rjust("Net out", rate_w) + ' ';
+		head += (meter_w ? ljust("Cpu", meter_w + 1) : "") + rjust("Cpu%", cpu_w);
+		out += Mv::to(y + 1, x + 1) + Theme::c("main_fg") + Fx::b + ' ' + uresize(head, iw - 1) + Fx::ub;
+
+		const int rows = height - 3;
+		const int shown_rows = (int)containers.size() > rows ? rows - 1 : (int)containers.size();
+		static Draw::Meter cpu_meter;
+		static int old_meter_w = -1;
+		if (old_meter_w != meter_w) {
+			cpu_meter = Draw::Meter{max(meter_w, 1), "cpu"};
+			old_meter_w = meter_w;
+		}
+
+		for (int i = 0; i < rows; ++i) {
+			out += Mv::to(y + 2 + i, x + 1) + Fx::reset;
+			if (i < shown_rows) {
+				const auto& c = containers.at(i);
+				const double mem_pct = c.mem_limit ? (double)c.mem * 100 / c.mem_limit : 0;
+				const string cpu_str = fmt::format("{:.1f}%", c.cpu_p);
+				string row = ' ' + Theme::c("main_fg") + ljust(c.name, name_w, true) + ' '
+					+ Theme::c("graph_text") + rjust(to_string(c.pids), pids_w) + ' '
+					+ Theme::g("used").at(clamp((int)mem_pct, 0, 100)) + rjust(floating_humanizer(c.mem, true), mem_w) + ' ';
+				if (show_net)
+					row += Theme::c("graph_text") + rjust(floating_humanizer((uint64_t)c.net_rx, true, 0, false, true), rate_w) + ' '
+						+ rjust(floating_humanizer((uint64_t)c.net_tx, true, 0, false, true), rate_w) + ' ';
+				if (meter_w) row += cpu_meter(clamp((int)round(c.cpu_p), 0, 100)) + ' ';
+				row += Theme::g("cpu").at(clamp((int)round(c.cpu_p), 0, 100)) + rjust(cpu_str, cpu_w);
+				out += row + Fx::reset;
+			}
+			else if (i == shown_rows and (int)containers.size() > rows)
+				out += Theme::c("inactive_fg") + ' ' + ljust("+" + to_string(containers.size() - shown_rows) + " more", iw - 1);
+			else if (i == 0 and containers.empty())
+				out += Theme::c("inactive_fg") + ' ' + ljust("No running containers", iw - 1);
+			else
+				out += string(iw, ' ');
+		}
+		redraw = false;
+		return out + Fx::reset;
+	}
+}
+
 namespace Proc {
 	int width_p = 55, height_p = 68;
 	int min_width = 44, min_height = 16;
@@ -2113,7 +2181,7 @@ namespace Proc {
 			if (not proc_tree) {
 				out += Mv::to(y+2+lc, x+1)
 					+ g_color + rjust(to_string(p.pid), 8) + ' '
-					+ c_color + ljust(p.name, prog_size, true) + ' ' + end
+					+ c_color + ljust(p.container.empty() ? p.name : p.container + '/' + p.name, prog_size, true) + ' ' + end
 					+ (cmd_size > 0 ? g_color + ljust(san_cmd, cmd_size, true, p_wide_cmd[p.pid]) + Mv::to(y+2+lc, x+11+prog_size+cmd_size) + ' ' : "");
 			}
 			//? Tree view line
@@ -2123,8 +2191,9 @@ namespace Proc {
 				out += Mv::to(y+2+lc, x+1) + g_color + uresize(prefix_pid, width_left) + ' ';
 				width_left -= ulen(prefix_pid);
 				if (width_left > 0) {
-					out += c_color + uresize(p.name, width_left - 1) + end + ' ';
-					width_left -= (ulen(p.name) + 1);
+					const string label = p.container.empty() ? p.name : '[' + p.container + "] " + p.name;
+					out += c_color + uresize(label, width_left - 1) + end + ' ';
+					width_left -= (ulen(label) + 1);
 				}
 				if (width_left > 7) {
 					const string_view cmd = width_left > 40 ? rtrim(san_cmd) : p.short_cmd;
@@ -2258,6 +2327,7 @@ namespace Draw {
 		Mem::box.clear();
 		Net::box.clear();
 		Proc::box.clear();
+		Dock::box.clear();
 		Global::clock.clear();
 		Global::overlay.clear();
 		Runner::pause_output = false;
@@ -2275,6 +2345,10 @@ namespace Draw {
 		Cpu::width = Mem::width = Net::width = Proc::width = 0;
 		Cpu::height = Mem::height = Net::height = Proc::height = 0;
 		Cpu::redraw = Mem::redraw = Net::redraw = Proc::redraw = true;
+		Dock::redraw = true;
+		Dock::x = Dock::y = 1;
+		Dock::width = Dock::height = 0;
+		Dock::shown = false;
 
 		Cpu::shown = boxes.contains("cpu");
 	#ifdef GPU_SUPPORT
@@ -2544,8 +2618,19 @@ namespace Draw {
 		#else
 			y = (cpu_bottom and Cpu::shown) ? 1 : Cpu::height + 1;
 		#endif
+			//? Docker box takes the bottom part of the proc column when there is room for both
+			if (boxes.contains("docker") and height >= 22) {
+				Dock::shown = true;
+				Dock::height = max(Dock::min_height, (int)round(height * 0.38));
+				height -= Dock::height;
+				Dock::x = x;
+				Dock::width = width;
+				Dock::y = y + height;
+			}
 			select_max = height - 3;
 			box = createBox(x, y, width, height, Theme::c("proc_box"), true, "proc", "", 4);
+			if (Dock::shown)
+				Dock::box = createBox(Dock::x, Dock::y, Dock::width, Dock::height, Theme::c("proc_box"), true, "docker", "", 0);
 		}
 	}
 }
