@@ -190,6 +190,9 @@ namespace Gpu {
 	namespace Asysfs {
 		extern bool shutdown();
 	}
+	namespace Adreno {
+		extern bool shutdown();
+	}
 	#ifdef __APPLE__
 	namespace AppleSilicon {
 		extern bool shutdown();
