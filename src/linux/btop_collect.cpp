@@ -57,6 +57,18 @@ tab-size = 4
 #include "../btop_tools.hpp"
 
 #if defined(GPU_SUPPORT)
+	#include <chrono>
+	#include <cstring>
+	#include <dirent.h>
+	#include <fcntl.h>
+	#include <sys/ioctl.h>
+	#include <sys/sysinfo.h>
+	#if __has_include(<drm/drm.h>) && __has_include(<drm/msm_drm.h>)
+		#define BTOP_HAS_MSM_DRM 1
+		#include <drm/drm.h>
+		#include <drm/msm_drm.h>
+	#endif
+
 	// Redefining C++ keywords fortunately has a warning in clang, however it's unavoidable here
 	// since the C library uses "class" as a struct member and keywords are not allowed to be used
 	// as identifiers in C++.
@@ -317,6 +329,28 @@ namespace Gpu {
 		uint32_t device_count = 0;
 		vector<device_paths> devices;
 	}
+
+	//? Qualcomm Adreno (msm DRM driver) data collection.
+	//? Uses Linux UAPI DRM ioctls, devfreq/thermal sysfs, and /proc/*/fdinfo/* (no extra library dependency).
+	namespace Adreno {
+		struct client_sample {
+			uint64_t engine_ns = 0;
+			uint64_t mem_bytes = 0;
+		};
+
+		std::filesystem::path cur_freq_path;
+		vector<std::filesystem::path> thermal_paths;
+		long long temp_max = 110;
+		long long mem_total_bytes = 0;
+		std::unordered_map<uint64_t, client_sample> prev_clients;
+		std::chrono::steady_clock::time_point prev_time{};
+
+		bool initialized = false;
+		bool init();
+		bool shutdown();
+		template <bool is_init> bool collect(gpu_info* gpus_slice);
+		uint32_t device_count = 0;
+	}
 }
 
 #endif // GPU_SUPPORT
@@ -403,6 +437,10 @@ namespace Shared {
 
 		if (shown_gpus.contains("intel")) {
 			Gpu::Intel::init();
+		}
+
+		if (shown_gpus.contains("qualcomm") or shown_gpus.contains("adreno")) {
+			Gpu::Adreno::init();
 		}
 
 		if (not Gpu::gpu_names.empty()) {
@@ -2211,6 +2249,432 @@ namespace Gpu {
 		template bool collect<1>(gpu_info*);
 	}
 
+	namespace Adreno {
+		struct UniqueFd {
+			int fd = -1;
+			explicit UniqueFd(int f = -1) noexcept : fd(f) {}
+			~UniqueFd() { if (fd >= 0) close(fd); }
+			UniqueFd(const UniqueFd&) = delete;
+			UniqueFd& operator=(const UniqueFd&) = delete;
+			explicit operator bool() const noexcept { return fd >= 0; }
+			int release() noexcept { return std::exchange(fd, -1); }
+		};
+
+		struct UniqueDir {
+			DIR* dir = nullptr;
+			explicit UniqueDir(DIR* d = nullptr) noexcept : dir(d) {}
+			~UniqueDir() { if (dir) closedir(dir); }
+			UniqueDir(const UniqueDir&) = delete;
+			UniqueDir& operator=(const UniqueDir&) = delete;
+			explicit operator bool() const noexcept { return dir != nullptr; }
+		};
+
+		static long long read_ll(const std::filesystem::path& path, long long fallback = 0) {
+			try {
+				return std::stoll(readfile(path, std::to_string(fallback)));
+			} catch (const std::exception&) {
+				return fallback;
+			}
+		}
+
+		static string chip_id_to_name(uint64_t chip_id) {
+			if (chip_id == 0) return "Qualcomm Adreno";
+			//? Exact 64-bit SKU matches where lower 32 bits are shared
+			switch (chip_id) {
+				case 0xbe06030500ULL: return "Adreno 8c Gen 3";
+				case 0x7506030500ULL: return "Adreno 7c+ Gen 3";
+				case 0x6006030500ULL: return "Adreno 7c+ Gen 3 Lite";
+				case 0xac06030500ULL: return "Adreno 643";
+				default: break;
+			}
+			//? Lower 32 bits identify the GPU core (upper bits hold speedbin/SKU)
+			const uint32_t low32 = static_cast<uint32_t>(chip_id & 0xffffffffULL);
+			switch (low32) {
+				case 0x43030c00: return "Adreno X1-45";
+				case 0x43050c00:
+				case 0x43050c01: return "Adreno X1-85";
+				case 0x44070041: return "Adreno X2-85";
+				case 0x44050a31: return "Adreno 840";
+				case 0x44050000:
+				case 0x44050001: return "Adreno 830";
+				case 0x43051401: return "Adreno 750";
+				case 0x43050a01:
+				case 0x43050b00: return "Adreno 740";
+				case 0x43030b00: return "Adreno 735";
+				case 0x07030001: return "Adreno 730";
+				case 0x07030002: return "Adreno 725";
+				case 0x07002000: return "Adreno 702";
+				case 0x06030500: return "Adreno 7c+ Gen 3";
+				case 0x06060300: return "Adreno 663";
+				case 0x06020300: return "Adreno 623";
+				case 0x06020100: return "Adreno 621";
+				default: break;
+			}
+			const unsigned major = (low32 >> 24) & 0xff;
+			const unsigned minor = (low32 >> 16) & 0xff;
+			const unsigned patch = (low32 >> 8) & 0xff;
+			if ((major == 6 or major == 7) and minor < 10 and patch < 10) {
+				return fmt::format("Adreno {}{}{}", major, minor, patch);
+			}
+			return fmt::format("Adreno {:08x}", low32);
+		}
+
+		static uint64_t parse_mem_bytes(std::string_view val) {
+			while (not val.empty() and (val.front() == ' ' or val.front() == '\t')) val.remove_prefix(1);
+			uint64_t num = 0;
+			auto [ptr, ec] = std::from_chars(val.data(), val.data() + val.size(), num);
+			if (ec != std::errc{}) return 0;
+			std::string_view unit(ptr, val.data() + val.size() - ptr);
+			while (not unit.empty() and (unit.front() == ' ' or unit.front() == '\t')) unit.remove_prefix(1);
+			while (not unit.empty() and (unit.back() == '\n' or unit.back() == '\r' or unit.back() == ' ')) unit.remove_suffix(1);
+			if (unit == "KiB" or unit == "kB") return num * 1024ULL;
+			if (unit == "MiB" or unit == "MB") return num * 1024ULL * 1024ULL;
+			if (unit == "GiB" or unit == "GB") return num * 1024ULL * 1024ULL * 1024ULL;
+			return num;
+		}
+
+		static bool is_all_digits(const char* s) {
+			if (not s or not *s) return false;
+			for (const char* p = s; *p; ++p) {
+				if (*p < '0' or *p > '9') return false;
+			}
+			return true;
+		}
+
+		static void parse_msm_fdinfo(std::string_view content, std::unordered_map<uint64_t, client_sample>& out) {
+			bool is_msm = false;
+			bool has_cid = false;
+			uint64_t cid = 0;
+			uint64_t engine_ns = 0;
+			bool has_resident = false;
+			uint64_t resident_bytes = 0;
+			uint64_t total_bytes = 0;
+
+			size_t pos = 0;
+			while (pos < content.size()) {
+				size_t nl = content.find('\n', pos);
+				std::string_view line = (nl == std::string_view::npos) ? content.substr(pos) : content.substr(pos, nl - pos);
+				pos = (nl == std::string_view::npos) ? content.size() : nl + 1;
+
+				size_t colon = line.find(':');
+				if (colon == std::string_view::npos) continue;
+				std::string_view key = line.substr(0, colon);
+				std::string_view val = line.substr(colon + 1);
+				while (not val.empty() and (val.front() == ' ' or val.front() == '\t')) val.remove_prefix(1);
+
+				if (key == "drm-driver") {
+					if (val != "msm") return;
+					is_msm = true;
+				} else if (key == "drm-client-id") {
+					uint64_t parsed = 0;
+					auto [ptr, ec] = std::from_chars(val.data(), val.data() + val.size(), parsed);
+					if (ec == std::errc{}) {
+						cid = parsed;
+						has_cid = true;
+					}
+				} else if (key == "drm-engine-gpu") {
+					uint64_t parsed = 0;
+					auto [ptr, ec] = std::from_chars(val.data(), val.data() + val.size(), parsed);
+					if (ec == std::errc{}) engine_ns = parsed;
+				} else if (key == "drm-resident-memory") {
+					resident_bytes = parse_mem_bytes(val);
+					has_resident = true;
+				} else if (key == "drm-total-memory") {
+					total_bytes = parse_mem_bytes(val);
+				}
+			}
+
+			if (not is_msm or not has_cid) return;
+			const uint64_t mem_bytes = has_resident ? resident_bytes : total_bytes;
+			auto it = out.find(cid);
+			if (it == out.end()) {
+				out.emplace(cid, client_sample{engine_ns, mem_bytes});
+			} else {
+				it->second.engine_ns = std::max(it->second.engine_ns, engine_ns);
+				it->second.mem_bytes = std::max(it->second.mem_bytes, mem_bytes);
+			}
+		}
+
+		static std::unordered_map<uint64_t, client_sample> scan_msm_clients() {
+			std::unordered_map<uint64_t, client_sample> clients;
+			UniqueDir proc_dir(opendir("/proc"));
+			if (not proc_dir) return clients;
+			const int proc_fd = dirfd(proc_dir.dir);
+
+			char link_buf[64];
+			char fdinfo_buf[2048];
+			struct dirent* pid_ent = nullptr;
+			while ((pid_ent = readdir(proc_dir.dir)) != nullptr) {
+				if (not is_all_digits(pid_ent->d_name)) continue;
+
+				UniqueFd pid_fd(openat(proc_fd, pid_ent->d_name, O_RDONLY | O_DIRECTORY | O_CLOEXEC));
+				if (not pid_fd) continue;
+
+				UniqueFd fd_dir_fd(openat(pid_fd.fd, "fd", O_RDONLY | O_DIRECTORY | O_CLOEXEC));
+				if (not fd_dir_fd) continue;
+
+				const int raw_fd_dir = fd_dir_fd.fd;
+				UniqueDir fd_dir(fdopendir(raw_fd_dir));
+				if (not fd_dir) continue;
+				fd_dir_fd.release(); // ownership transferred to fd_dir (closedir closes raw_fd_dir)
+
+				UniqueFd fdinfo_dir_fd;
+				struct dirent* fd_ent = nullptr;
+				while ((fd_ent = readdir(fd_dir.dir)) != nullptr) {
+					if (fd_ent->d_name[0] == '.') continue;
+					ssize_t len = readlinkat(raw_fd_dir, fd_ent->d_name, link_buf, sizeof(link_buf) - 1);
+					if (len < 9) continue;
+					link_buf[len] = '\0';
+					if (std::strncmp(link_buf, "/dev/dri/", 9) != 0) continue;
+
+					if (not fdinfo_dir_fd) {
+						fdinfo_dir_fd.fd = openat(pid_fd.fd, "fdinfo", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+						if (not fdinfo_dir_fd) break;
+					}
+					UniqueFd info_fd(openat(fdinfo_dir_fd.fd, fd_ent->d_name, O_RDONLY | O_CLOEXEC));
+					if (not info_fd) continue;
+					ssize_t n = read(info_fd.fd, fdinfo_buf, sizeof(fdinfo_buf) - 1);
+					if (n > 0) {
+						fdinfo_buf[n] = '\0';
+						parse_msm_fdinfo(std::string_view(fdinfo_buf, (size_t)n), clients);
+					}
+				}
+			}
+			return clients;
+		}
+
+		bool init() {
+			if (initialized) return false;
+			cur_freq_path.clear();
+			thermal_paths.clear();
+			prev_clients.clear();
+			temp_max = 110;
+			mem_total_bytes = 0;
+
+			bool found_msm = false;
+			uint64_t chip_id = 0;
+
+			//? 1. Probe /dev/dri/renderD* (and card*) via Linux DRM UAPI ioctls for the msm driver
+			#if defined(BTOP_HAS_MSM_DRM)
+			{
+				std::error_code ec;
+				const fs::path dri_dir("/dev/dri");
+				if (fs::is_directory(dri_dir, ec)) {
+					vector<fs::path> nodes;
+					for (const auto& entry : fs::directory_iterator(dri_dir, ec)) {
+						const string fname = entry.path().filename().string();
+						if (fname.starts_with("renderD")) nodes.insert(nodes.begin(), entry.path());
+						else if (fname.starts_with("card")) nodes.push_back(entry.path());
+					}
+					for (const auto& node : nodes) {
+						UniqueFd fd(open(node.c_str(), O_RDWR | O_CLOEXEC));
+						if (not fd) fd.fd = open(node.c_str(), O_RDONLY | O_CLOEXEC);
+						if (not fd) continue;
+
+						char drv_name[32] = {};
+						struct drm_version ver{};
+						ver.name_len = sizeof(drv_name) - 1;
+						ver.name = drv_name;
+						if (ioctl(fd.fd, DRM_IOCTL_VERSION, &ver) == 0 and std::strcmp(drv_name, "msm") == 0) {
+							found_msm = true;
+							struct drm_msm_param req{};
+							req.pipe = MSM_PIPE_3D0;
+							req.param = MSM_PARAM_CHIP_ID;
+							if (ioctl(fd.fd, DRM_IOCTL_MSM_GET_PARAM, &req) == 0 and req.value != 0) {
+								chip_id = req.value;
+							} else {
+								req = {};
+								req.pipe = MSM_PIPE_3D0;
+								req.param = MSM_PARAM_GPU_ID;
+								if (ioctl(fd.fd, DRM_IOCTL_MSM_GET_PARAM, &req) == 0) {
+									chip_id = req.value;
+								}
+							}
+							break;
+						}
+					}
+				}
+			}
+			#endif
+
+			//? 2. Locate Adreno devfreq node for current GPU clock (and chip_id fallback)
+			{
+				std::error_code ec;
+				const fs::path devfreq_root("/sys/class/devfreq");
+				if (fs::is_directory(devfreq_root, ec)) {
+					for (const auto& entry : fs::directory_iterator(devfreq_root, ec)) {
+						const string uevent = readfile(entry.path() / "device/uevent", "");
+						const string compat = readfile(entry.path() / "device/of_node/compatible", "");
+						const bool is_adreno = uevent.contains("DRIVER=adreno")
+							or uevent.contains("qcom,adreno")
+							or compat.contains("qcom,adreno");
+						if (not is_adreno) continue;
+
+						found_msm = true;
+						if (fs::exists(entry.path() / "cur_freq", ec)) {
+							cur_freq_path = entry.path() / "cur_freq";
+						}
+						if (chip_id == 0) {
+							const size_t idx = uevent.find("qcom,adreno-");
+							if (idx != string::npos) {
+								const size_t hex_start = idx + 12;
+								uint64_t parsed = 0;
+								auto [ptr, perr] = std::from_chars(uevent.data() + hex_start, uevent.data() + uevent.size(), parsed, 16);
+								if (perr == std::errc{}) chip_id = parsed;
+							}
+						}
+						break;
+					}
+				}
+			}
+
+			if (not found_msm) {
+				Logger::debug("Adreno GPU: no Qualcomm msm/adreno device found");
+				return false;
+			}
+
+			//? 3. Locate GPU thermal zones (gpuss-*-thermal / gpu*)
+			{
+				std::error_code ec;
+				const fs::path thermal_root("/sys/class/thermal");
+				if (fs::is_directory(thermal_root, ec)) {
+					long long detected_crit = 0;
+					for (const auto& entry : fs::directory_iterator(thermal_root, ec)) {
+						const string fname = entry.path().filename().string();
+						if (not fname.starts_with("thermal_zone")) continue;
+						const string ztype = readfile(entry.path() / "type", "");
+						if (not ztype.starts_with("gpu")) continue;
+						const auto tpath = entry.path() / "temp";
+						if (not fs::exists(tpath, ec)) continue;
+						thermal_paths.push_back(tpath);
+
+						//? Check critical trip point for accurate temperature scaling
+						if (detected_crit == 0) {
+							for (int tp = 0; tp < 8; ++tp) {
+								const string tp_type = readfile(entry.path() / fmt::format("trip_point_{}_type", tp), "");
+								if (tp_type.starts_with("critical")) {
+									const long long crit_mc = read_ll(entry.path() / fmt::format("trip_point_{}_temp", tp), 0);
+									if (crit_mc > 0) detected_crit = crit_mc / 1000;
+									break;
+								}
+							}
+						}
+					}
+					if (detected_crit > 0) temp_max = detected_crit;
+				}
+			}
+
+			//? 4. Total unified memory from sysinfo()
+			struct sysinfo si{};
+			if (sysinfo(&si) == 0) {
+				mem_total_bytes = static_cast<long long>(si.totalram) * static_cast<long long>(si.mem_unit);
+			}
+
+			device_count = 1;
+			const size_t base_index = gpus.size();
+			gpus.resize(base_index + device_count);
+			gpu_names.resize(base_index + device_count);
+			gpu_names[base_index] = chip_id_to_name(chip_id);
+
+			initialized = true;
+			Logger::info("Using Qualcomm Adreno (msm) collector for {}", gpu_names[base_index]);
+			Adreno::collect<1>(gpus.data() + base_index);
+			return true;
+		}
+
+		bool shutdown() {
+			if (not initialized) return false;
+			cur_freq_path.clear();
+			thermal_paths.clear();
+			prev_clients.clear();
+			device_count = 0;
+			initialized = false;
+			return true;
+		}
+
+		template <bool is_init> bool collect(gpu_info* gpus_slice) {
+			if (not initialized) return false;
+			gpu_info& gpu = gpus_slice[0];
+
+			if constexpr (is_init) {
+				gpu.supported_functions = {
+					.gpu_utilization = true,
+					.mem_utilization = false,
+					.gpu_clock = not cur_freq_path.empty(),
+					.mem_clock = false,
+					.pwr_usage = false,
+					.pwr_state = false,
+					.temp_info = not thermal_paths.empty(),
+					.mem_total = (mem_total_bytes > 0),
+					.mem_used = (mem_total_bytes > 0),
+					.pcie_txrx = false,
+					.encoder_utilization = false,
+					.decoder_utilization = false,
+				};
+				gpu.temp_max = temp_max;
+			}
+
+			//? GPU clock speed (Hz -> MHz)
+			if (not cur_freq_path.empty()) {
+				const long long freq_hz = read_ll(cur_freq_path, 0);
+				if (freq_hz >= 0) gpu.gpu_clock_speed = static_cast<unsigned int>(freq_hz / 1'000'000);
+			}
+
+			//? GPU temperature: hottest GPU thermal zone (millidegrees -> degrees)
+			if (not thermal_paths.empty()) {
+				long long hottest = numeric_limits<long long>::min();
+				for (const auto& tpath : thermal_paths) {
+					const long long t = read_ll(tpath, numeric_limits<long long>::min());
+					if (t > hottest) hottest = t;
+				}
+				if (hottest != numeric_limits<long long>::min()) {
+					gpu.temp.push_back(hottest > 0 ? hottest / 1000 : 0);
+				}
+			}
+
+			//? GPU utilization and GPU memory via msm DRM fdinfo across /proc
+			const auto now = std::chrono::steady_clock::now();
+			auto current_clients = scan_msm_clients();
+
+			if constexpr (is_init) {
+				gpu.gpu_percent.at("gpu-totals").push_back(0);
+			} else {
+				const auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(now - prev_time).count();
+				uint64_t delta_ns = 0;
+				for (const auto& [cid, cur] : current_clients) {
+					auto it = prev_clients.find(cid);
+					if (it != prev_clients.end() and cur.engine_ns >= it->second.engine_ns) {
+						delta_ns += (cur.engine_ns - it->second.engine_ns);
+					}
+				}
+				long long util = 0;
+				if (elapsed_ns > 0) {
+					util = clamp(static_cast<long long>(round(static_cast<double>(delta_ns) * 100.0 / static_cast<double>(elapsed_ns))), 0ll, 100ll);
+				}
+				gpu.gpu_percent.at("gpu-totals").push_back(util);
+			}
+
+			prev_time = now;
+			prev_clients = std::move(current_clients);
+
+			if (mem_total_bytes > 0) {
+				uint64_t gpu_mem_sum = 0;
+				for (const auto& [cid, cur] : prev_clients) {
+					gpu_mem_sum += cur.mem_bytes;
+				}
+				gpu.mem_total = mem_total_bytes;
+				gpu.mem_used = clamp(static_cast<long long>(gpu_mem_sum), 0ll, gpu.mem_total);
+				gpu.gpu_percent.at("gpu-vram-totals").push_back(
+					clamp(static_cast<long long>(round(static_cast<double>(gpu.mem_used) * 100.0 / static_cast<double>(gpu.mem_total))), 0ll, 100ll));
+			}
+
+			return true;
+		}
+
+		template bool collect<0>(gpu_info*);
+		template bool collect<1>(gpu_info*);
+	}
+
 	//? Collect data from GPU-specific libraries
 	auto collect(bool no_update) -> vector<gpu_info>& {
 		if (Runner::stopping or (no_update and not gpus.empty())) return gpus;
@@ -2222,6 +2686,7 @@ namespace Gpu {
 		Rsmi::collect<0>(gpus.data() + Nvml::device_count); // size = Rsmi::device_count
 		Asysfs::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count); // size = Asysfs::device_count
 		Intel::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count + Asysfs::device_count); // size = Intel::device_count
+		Adreno::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count + Asysfs::device_count + Intel::device_count); // size = Adreno::device_count
 
 		//* Calculate average usage
 		long long avg = 0;

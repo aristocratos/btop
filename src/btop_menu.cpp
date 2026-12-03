@@ -603,7 +603,7 @@ namespace Menu {
 				"",
 				"Available values are",
 				"\"nvidia\", \"amd\", \"intel\",",
-				"and \"apple\".",
+				"\"apple\", and \"qualcomm\".",
 				"Separate values with whitespace.",
 				"",
 				"A restart is required to apply changes."},
