@@ -2184,10 +2184,11 @@ namespace Gpu {
 				if (not d.power.empty()) {
 					gpu.pwr_usage = read_ll(d.power) / 1000; //? microwatts → milliwatts
 					gpu.pwr_max_usage = std::max(gpu.pwr_max_usage, gpu.pwr_usage);
-					if (gpu.pwr_max_usage > 0) {
-						gpu.gpu_percent.at("gpu-pwr-totals").push_back(
-							std::clamp((long long)std::round((double)gpu.pwr_usage * 100.0 / (double)gpu.pwr_max_usage), 0LL, 100LL));
-					}
+					//? A runtime-suspended card answers EBUSY, which reads as 0 W. Push a sample anyway:
+					//? Cpu::draw calls back() on this deque whenever pwr_usage is supported.
+					gpu.gpu_percent.at("gpu-pwr-totals").push_back(gpu.pwr_max_usage > 0
+						? std::clamp((long long)std::round((double)gpu.pwr_usage * 100.0 / (double)gpu.pwr_max_usage), 0LL, 100LL)
+						: 0LL);
 				}
 
 				if (d.has_freq) {
@@ -2197,10 +2198,9 @@ namespace Gpu {
 				if (d.has_vram) {
 					gpu.mem_total = read_ll(d.device / "mem_info_vram_total");
 					gpu.mem_used = read_ll(d.device / "mem_info_vram_used");
-					if (gpu.mem_total > 0) {
-						gpu.gpu_percent.at("gpu-vram-totals").push_back(
-							std::clamp((long long)std::round((double)gpu.mem_used * 100.0 / (double)gpu.mem_total), 0LL, 100LL));
-					}
+					gpu.gpu_percent.at("gpu-vram-totals").push_back(gpu.mem_total > 0
+						? std::clamp((long long)std::round((double)gpu.mem_used * 100.0 / (double)gpu.mem_total), 0LL, 100LL)
+						: 0LL);
 				}
 			}
 			return true;
