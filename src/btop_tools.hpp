@@ -372,6 +372,11 @@ namespace Tools {
 	};
 #endif
 
+	//* Safely get the last element of a container or `fallback` when empty
+	template <typename T, typename C>
+	const T& safeBack(const C& container, const T& fallback = T{}) {
+		return (container.empty() ? fallback : container.back());
+	};
 
 
 	//* Return current time in <strf> format

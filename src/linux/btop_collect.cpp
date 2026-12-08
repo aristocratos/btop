@@ -327,6 +327,8 @@ namespace Gpu {
 		template <bool is_init> bool collect(gpu_info* gpus_slice);
 		uint32_t device_count = 0;
 		vector<std::filesystem::path> devices;
+		vector<unsigned long long> last_busy_ns;
+		vector<uint64_t> last_sample_ns;
 	}
 }
 
@@ -2233,6 +2235,32 @@ namespace Gpu {
 			return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 		}
 
+		long long effective_vram_total(long long limit, long long system_ram) {
+			return (limit > 0 ? limit : system_ram);
+		}
+
+		long long vram_used_percent(long long used, long long total) {
+			if (total <= 0) return 0;
+			return std::clamp((long long)std::round((double)used * 100.0 / (double)total), 0LL, 100LL);
+		}
+
+		std::optional<long long> busy_ns_utilisation(unsigned long long busy_ns,
+												   unsigned long long prev_busy_ns,
+												   unsigned long long prev_time_ns,
+												   unsigned long long now_ns) {
+			if (prev_time_ns == 0 or busy_ns < prev_busy_ns or now_ns <= prev_time_ns) return std::nullopt;
+			return std::clamp((long long)((busy_ns - prev_busy_ns) * 100 / (now_ns - prev_time_ns)), 0LL, 100LL);
+		}
+
+		//? Total unified memory for a gpu_memory "limit" of 0; 0 when /proc/meminfo is unreadable.
+		static long long system_ram() {
+			static const long long ram = [] {
+				try { return (long long)Mem::get_totalMem(); }
+				catch (const std::exception&) { return 0LL; }
+			}();
+			return ram;
+		}
+
 		//? Value of "<key> <integer>" in a sysfs key/value dump; nullopt for a missing key or a
 		//? non-numeric value such as "unsupported".
 		static std::optional<long long> value_of(const string& text, const string& key) {
@@ -2263,6 +2291,8 @@ namespace Gpu {
 				Logger::debug("apple agx: no agx_stats found in /sys/class/drm");
 				return false;
 			}
+			last_busy_ns.assign(device_count, 0);
+			last_sample_ns.assign(device_count, 0);
 
 			const size_t offset = Nvml::device_count + Rsmi::device_count + Asysfs::device_count + Intel::device_count;
 			gpus.resize(gpus.size() + device_count);
@@ -2309,16 +2339,24 @@ namespace Gpu {
 				}
 
 				//? Utilisation is "unsupported" while the firmware has no fresh sample (stale/idle-off).
-				const auto util = value_of(slurp(dev / "agx_stats"), "util_device_percent");
+				const string stats = slurp(dev / "agx_stats");
+				auto util = value_of(stats, "util_device_percent");
+				if (not util) {
+					//? The legacy ABI has no util_device_percent, only the cumulative busy_ns
+					//? counter; derive utilisation from its delta over monotonic time.
+					if (const auto busy_ns = value_of(stats, "busy_ns")) {
+						const uint64_t now_ns = uptime_micros() * 1000;
+						util = busy_ns_utilisation(*busy_ns, last_busy_ns[i], last_sample_ns[i], now_ns);
+						last_busy_ns[i] = *busy_ns;
+						last_sample_ns[i] = now_ns;
+					}
+				}
 				gpu.gpu_percent.at("gpu-totals").push_back(std::clamp(util.value_or(0), 0LL, 100LL));
 
 				const string memory = slurp(dev / "gpu_memory");
-				gpu.mem_total = value_of(memory, "limit").value_or(0);
 				gpu.mem_used = value_of(memory, "user_resident").value_or(0) + value_of(memory, "kernel_resident").value_or(0);
-				if (gpu.mem_total > 0) {
-					gpu.gpu_percent.at("gpu-vram-totals").push_back(
-						std::clamp((long long)std::round((double)gpu.mem_used * 100.0 / (double)gpu.mem_total), 0LL, 100LL));
-				}
+				gpu.mem_total = effective_vram_total(value_of(memory, "limit").value_or(0), system_ram());
+				gpu.gpu_percent.at("gpu-vram-totals").push_back(vram_used_percent(gpu.mem_used, gpu.mem_total));
 			}
 			return true;
 		}
