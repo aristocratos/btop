@@ -195,6 +195,25 @@ namespace Gpu {
 		extern bool shutdown();
 	}
 	#endif
+	#if defined(__linux__)
+	namespace Agx {
+		//? Effective VRAM limit: the gpu_memory "limit" field, or `system_ram` when the
+		//? driver reports 0 (no limit; the GPU can use all of unified memory).
+		long long effective_vram_total(long long limit, long long system_ram);
+
+		//? Percent of `total` in use; 0 when the total is unknown. Pushed to
+		//? "gpu-vram-totals" every collect so the renderer never reads an empty deque.
+		long long vram_used_percent(long long used, long long total);
+
+		//? Device utilisation derived from the cumulative busy_ns counter for kernels
+		//? whose agx_stats lacks util_device_percent. nullopt on the first sample,
+		//? a counter reset, or non-advancing time.
+		std::optional<long long> busy_ns_utilisation(unsigned long long busy_ns,
+													 unsigned long long prev_busy_ns,
+													 unsigned long long prev_time_ns,
+													 unsigned long long now_ns);
+	}
+	#endif
 
 	//* Collect gpu stats and temperatures
     auto collect(bool no_update = false) -> vector<gpu_info>&;
