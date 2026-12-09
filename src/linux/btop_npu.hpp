@@ -50,13 +50,18 @@ struct gpu_metrics_v3_0_ref {
 	uint16_t average_dram_writes;
 	uint16_t average_ipu_reads;
 	uint16_t average_ipu_writes;
-	uint64_t system_clock_counter;
-	uint32_t average_socket_power;
+	// The blob is a fixed wire format whose layout follows the kernel
+	// struct compiled for x86-64/ARM64, where 32/64-bit members align
+	// to 4/8 bytes.  Some ABIs (m68k) align them more loosely, so pin
+	// the alignment of every member wider than uint16_t to keep this
+	// reference identical on every target.
+	alignas(8) uint64_t system_clock_counter;
+	alignas(4) uint32_t average_socket_power;
 	uint16_t average_ipu_power;
-	uint32_t average_apu_power;
-	uint32_t average_gfx_power;
-	uint32_t average_dgpu_power;
-	uint32_t average_all_core_power;
+	alignas(4) uint32_t average_apu_power;
+	alignas(4) uint32_t average_gfx_power;
+	alignas(4) uint32_t average_dgpu_power;
+	alignas(4) uint32_t average_all_core_power;
 	uint16_t average_core_power[16];
 	uint16_t average_sys_power;
 	uint16_t stapm_power_limit;
@@ -72,14 +77,14 @@ struct gpu_metrics_v3_0_ref {
 	uint16_t current_coreclk[16];
 	uint16_t current_core_maxfreq;
 	uint16_t current_gfx_maxfreq;
-	uint32_t throttle_residency_prochot;
-	uint32_t throttle_residency_spl;
-	uint32_t throttle_residency_fppt;
-	uint32_t throttle_residency_sppt;
-	uint32_t throttle_residency_thm_core;
-	uint32_t throttle_residency_thm_gfx;
-	uint32_t throttle_residency_thm_soc;
-	uint32_t time_filter_alphavalue;
+	alignas(4) uint32_t throttle_residency_prochot;
+	alignas(4) uint32_t throttle_residency_spl;
+	alignas(4) uint32_t throttle_residency_fppt;
+	alignas(4) uint32_t throttle_residency_sppt;
+	alignas(4) uint32_t throttle_residency_thm_core;
+	alignas(4) uint32_t throttle_residency_thm_gfx;
+	alignas(4) uint32_t throttle_residency_thm_soc;
+	alignas(4) uint32_t time_filter_alphavalue;
 };
 
 static_assert(sizeof(gpu_metrics_v3_0_ref) == kStructureSize, "gpu_metrics_v3_0 layout drifted");
