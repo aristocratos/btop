@@ -74,6 +74,24 @@ extern "C" {
 	#if defined(__clang__)
 		#pragma clang diagnostic pop
 	#endif // __clang__
+
+	//? The xe UAPI header uses flexible array members, which are non-standard in C++
+	//? but intentional in the kernel ABI; don't warn about them.
+	#if defined(__GNUC__)
+		#pragma GCC diagnostic push
+		#pragma GCC diagnostic ignored "-Wpedantic"
+	#endif
+extern "C" {
+	#include "intel_gpu_top/xe_drm.h"
+}
+	#if defined(__GNUC__)
+		#pragma GCC diagnostic pop
+	#endif
+
+	#include <fcntl.h>
+	#include <linux/perf_event.h>
+	#include <sys/ioctl.h>
+	#include <sys/syscall.h>
 #endif
 
 using std::abs;
@@ -323,14 +341,23 @@ namespace Gpu {
 	//? gpu_busy_percent; utilization is derived from the cumulative
 	//? gtidle/idle_residency_ms counter instead.
 	namespace Xsysfs {
+		struct perf_engine {
+			int fd_active = -1;
+			int fd_total = -1;
+			unsigned long long last_active = 0;
+			unsigned long long last_total = 0;
+			bool primed = false;
+		};
+
 		struct device_paths {
 			std::filesystem::path device;
 			vector<std::filesystem::path> idle_counters; //? tile*/gt*/gtidle/idle_residency_ms
 			std::filesystem::path freq;                  //? tile*/gt*/freq0/cur_freq (MHz)
+			vector<perf_engine> engines;                 //? xe PMU tick counters, when perf access is allowed
 			bool has_busy;
 			bool has_freq;
 			vector<long long> last_idle_ms;
-			std::chrono::steady_clock::time_point last_sample{};
+			vector<std::chrono::steady_clock::time_point> last_idle_ts;
 		};
 
 		bool initialized = false;
@@ -2247,10 +2274,81 @@ namespace Gpu {
 			}
 		}
 
+		//? Open a counting perf event on a device PMU, retrying with real cpu ids —
+		//? uncore PMUs may reject cpu -1 (igt's _perf_open does the same retry).
+		static int perf_open_event(long type, unsigned long long config) {
+			struct perf_event_attr attr{};
+			attr.type = (__u32)type;
+			attr.size = sizeof(attr);
+			attr.config = config;
+			for (int cpu = -1; cpu < (int)Shared::coreCount; ++cpu) {
+				const int fd = (int)syscall(SYS_perf_event_open, &attr, -1, cpu, -1, 0);
+				if (fd >= 0 or errno != EINVAL) return fd;
+			}
+			return -1;
+		}
+
+		//? Populate d.engines with xe PMU tick-counter fds for every hardware engine
+		//? reported by DRM_XE_DEVICE_QUERY_ENGINES, per Documentation/gpu/xe (xe_pmu.c):
+		//? engine events encode event id | instance << 12 | class << 20 | gt << 60.
+		//? Silently leaves engines empty when perf access is denied — counting device
+		//? PMU events requires CAP_PERFMON or perf_event_paranoid <= 1 — and the
+		//? gtidle residency fallback stays in use.
+		static void probe_pmu_engines(device_paths& d) {
+			std::error_code ec;
+
+			//? Render node is advertised in the card's drm/ subdir as renderDxxx.
+			string render_node;
+			for (const auto& e : std::filesystem::directory_iterator(d.device / "drm", ec)) {
+				if (e.path().filename().string().starts_with("renderD")) {
+					render_node = "/dev/dri/" + e.path().filename().string();
+					break;
+				}
+			}
+			if (render_node.empty()) return;
+
+			//? PMU name is "xe_" + PCI address with colons replaced by underscores.
+			const auto pci = std::filesystem::read_symlink(d.device, ec);
+			if (ec) return;
+			string pmu_name = pci.filename().string();
+			std::ranges::replace(pmu_name, ':', '_');
+			const long type = read_ll("/sys/bus/event_source/devices/xe_" + pmu_name + "/type", -1);
+			if (type < 0) return;
+
+			const int drm_fd = ::open(render_node.c_str(), O_RDWR | O_CLOEXEC);
+			if (drm_fd < 0) return;
+
+			struct drm_xe_device_query query{};
+			query.query = DRM_XE_DEVICE_QUERY_ENGINES;
+			if (::ioctl(drm_fd, DRM_IOCTL_XE_DEVICE_QUERY, &query) == 0 and query.size > 0) {
+				vector<char> buf(query.size);
+				query.data = (uintptr_t)buf.data();
+				if (::ioctl(drm_fd, DRM_IOCTL_XE_DEVICE_QUERY, &query) == 0) {
+					const auto* engines = (const drm_xe_query_engines*)buf.data();
+					for (uint32_t i = 0; i < engines->num_engines; ++i) {
+						const auto& in = engines->engines[i].instance;
+						const unsigned long long base =
+							((unsigned long long)in.engine_instance << 12) |
+							((unsigned long long)in.engine_class << 20) |
+							((unsigned long long)in.gt_id << 60);
+						perf_engine pe;
+						pe.fd_active = perf_open_event(type, base | 0x02); //? engine-active-ticks
+						pe.fd_total = perf_open_event(type, base | 0x03);  //? engine-total-ticks
+						if (pe.fd_active >= 0 and pe.fd_total >= 0) {
+							d.engines.push_back(pe);
+						}
+						else {
+							if (pe.fd_active >= 0) ::close(pe.fd_active);
+							if (pe.fd_total >= 0) ::close(pe.fd_total);
+						}
+					}
+				}
+			}
+			::close(drm_fd);
+		}
+
 		bool init() {
 			if (initialized) return false;
-			//? i915 PMU already covers this GPU when it bound successfully.
-			if (Intel::initialized) return false;
 			devices.clear();
 
 			const std::filesystem::path drm_root("/sys/class/drm");
@@ -2261,7 +2359,7 @@ namespace Gpu {
 				if (not Asysfs::is_card_node(entry.path().filename().string())) continue;
 
 				const auto device_link = entry.path() / "device";
-				if (not std::filesystem::exists(device_link)) continue;
+				if (not std::filesystem::exists(device_link, ec) or ec) continue;
 
 				string vendor = readfile(device_link / "vendor", "");
 				while (not vendor.empty() and (vendor.back() == '\n' or vendor.back() == ' ')) vendor.pop_back();
@@ -2279,16 +2377,17 @@ namespace Gpu {
 				//? per-tile under xe; take every idle counter and report the busiest.
 				for (const auto& tile : std::filesystem::directory_iterator(device_link, ec)) {
 					if (ec or tile.path().filename().string().rfind("tile", 0) != 0) continue;
-					for (const auto& gt : std::filesystem::directory_iterator(tile.path(), ec)) {
-						if (ec or gt.path().filename().string().rfind("gt", 0) != 0) continue;
+					std::error_code gt_ec;
+					for (const auto& gt : std::filesystem::directory_iterator(tile.path(), gt_ec)) {
+						if (gt_ec or gt.path().filename().string().rfind("gt", 0) != 0) continue;
 						const auto idle = gt.path() / "gtidle" / "idle_residency_ms";
-						if (std::filesystem::exists(idle)) {
+						if (std::filesystem::exists(idle, gt_ec) and not gt_ec) {
 							d.idle_counters.push_back(idle);
 							d.has_busy = true;
 						}
 						if (not d.has_freq) {
 							const auto f = gt.path() / "freq0" / "cur_freq";
-							if (std::filesystem::exists(f)) {
+							if (std::filesystem::exists(f, gt_ec) and not gt_ec) {
 								d.freq = f;
 								d.has_freq = true;
 							}
@@ -2296,12 +2395,16 @@ namespace Gpu {
 					}
 				}
 
+				probe_pmu_engines(d);
+				if (not d.engines.empty()) d.has_busy = true;
+
 				if (not (d.has_busy or d.has_freq)) {
 					Logger::debug("xe sysfs: skipping {} — no readable metrics", device_link.string());
 					continue;
 				}
 
 				d.last_idle_ms.assign(d.idle_counters.size(), -1);
+				d.last_idle_ts.assign(d.idle_counters.size(), {});
 				devices.push_back(std::move(d));
 			}
 
@@ -2324,6 +2427,12 @@ namespace Gpu {
 
 		bool shutdown() {
 			if (not initialized) return false;
+			for (auto& d : devices) {
+				for (auto& pe : d.engines) {
+					if (pe.fd_active >= 0) ::close(pe.fd_active);
+					if (pe.fd_total >= 0) ::close(pe.fd_total);
+				}
+			}
 			devices.clear();
 			device_count = 0;
 			initialized = false;
@@ -2358,25 +2467,51 @@ namespace Gpu {
 				}
 
 				if (d.has_busy) {
-					long long max_busy = 0;
-					bool have_prev = false;
-					for (size_t j = 0; j < d.idle_counters.size(); ++j) {
-						const long long idle_now = read_ll(d.idle_counters[j], -1);
-						if (idle_now < 0) continue;
-						if (d.last_idle_ms[j] >= 0 and d.last_sample.time_since_epoch().count() != 0) {
-							const double wall_ms = std::chrono::duration<double, std::milli>(now - d.last_sample).count();
-							const double idle_ms = (double)(idle_now - d.last_idle_ms[j]);
-							if (wall_ms > 0) {
-								const long long busy = std::clamp((long long)std::lround(100.0 * (1.0 - idle_ms / wall_ms)), 0LL, 100LL);
-								max_busy = std::max(max_busy, busy);
+					if (not d.engines.empty()) {
+						//? Real per-engine utilization: active/total tick deltas since the
+						//? last sample, reported as the busiest engine like the i915 backend.
+						long long max_busy = 0;
+						bool have_prev = false;
+						for (auto& pe : d.engines) {
+							unsigned long long active = 0, total = 0;
+							if (::read(pe.fd_active, &active, sizeof(active)) != sizeof(active)
+								or ::read(pe.fd_total, &total, sizeof(total)) != sizeof(total))
+								continue;
+							if (pe.primed and total > pe.last_total) {
+								max_busy = std::max(max_busy,
+									(long long)std::lround(100.0 * (double)(active - pe.last_active) / (double)(total - pe.last_total)));
 								have_prev = true;
 							}
+							pe.last_active = active;
+							pe.last_total = total;
+							pe.primed = true;
 						}
-						d.last_idle_ms[j] = idle_now;
+						//? First sample has no delta — report 0 rather than a stale spike.
+						gpu.gpu_percent.at("gpu-totals").push_back(std::clamp(have_prev ? max_busy : 0LL, 0LL, 100LL));
 					}
-					d.last_sample = now;
-					//? First sample has no delta — report 0 rather than a stale spike.
-					gpu.gpu_percent.at("gpu-totals").push_back(have_prev ? max_busy : 0LL);
+					else {
+						//? No PMU access — estimate non-idle time from gtidle residency deltas.
+						//? Each counter keeps its own timestamp so a failed read on one GT
+						//? doesn't stretch or compress the interval of the next delta.
+						long long max_busy = 0;
+						bool have_prev = false;
+						for (size_t j = 0; j < d.idle_counters.size(); ++j) {
+							const long long idle_now = read_ll(d.idle_counters[j], -1);
+							if (idle_now < 0) continue;
+							if (d.last_idle_ms[j] >= 0 and d.last_idle_ts[j].time_since_epoch().count() != 0) {
+								const double wall_ms = std::chrono::duration<double, std::milli>(now - d.last_idle_ts[j]).count();
+								const double idle_ms = (double)(idle_now - d.last_idle_ms[j]);
+								if (wall_ms > 0) {
+									const long long busy = std::clamp((long long)std::lround(100.0 * (1.0 - idle_ms / wall_ms)), 0LL, 100LL);
+									max_busy = std::max(max_busy, busy);
+									have_prev = true;
+								}
+							}
+							d.last_idle_ms[j] = idle_now;
+							d.last_idle_ts[j] = now;
+						}
+						gpu.gpu_percent.at("gpu-totals").push_back(have_prev ? max_busy : 0LL);
+					}
 				}
 
 				if (d.has_freq) {
