@@ -573,6 +573,18 @@ namespace Menu {
 				"`make setuid` or running with sudo.",
 				"",
 				"True or False."},
+		#ifdef __linux__
+			{"show_fan_speed",
+				"Show fan speeds in the CPU box.",
+				"",
+				"Fans are shown once they have been seen",
+				"spinning, since many systems report",
+				"unused fans as 0 RPM.",
+				"",
+				"Fans on graphics cards are ignored.",
+				"",
+				"True or False."},
+		#endif
 		},
 	#ifdef GPU_SUPPORT
 		{

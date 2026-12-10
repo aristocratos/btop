@@ -172,6 +172,10 @@ namespace Config {
 
 		{"show_cpu_watts",		"#* Shows the CPU package current power consumption in watts. Requires running `make setcap` or `make setuid` or running with sudo."},
 
+	#ifdef __linux__
+		{"show_fan_speed",		"#* Show fan speeds in the CPU box. Fans are shown once they have been seen spinning, fans on graphics cards are ignored."},
+	#endif
+
 		{"check_temp", 			"#* Show cpu temperature."},
 
 		{"cpu_sensor", 			"#* Which sensor to use for cpu temperature, use options menu to select from list of available sensors."},
@@ -337,6 +341,9 @@ namespace Config {
 		{"cpu_bottom", false},
 		{"show_uptime", true},
 		{"show_cpu_watts", true},
+	#ifdef __linux__
+		{"show_fan_speed", true},
+	#endif
 		{"check_temp", true},
 		{"show_coretemp", true},
 		{"show_cpu_freq", true},

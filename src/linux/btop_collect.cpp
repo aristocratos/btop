@@ -169,6 +169,17 @@ namespace Cpu {
 	string cpu_sensor;
 	vector<string> core_sensors;
 	std::unordered_map<int, int> core_mapping;
+
+	struct Fan {
+		fs::path hwmon;
+		int id{};
+		bool has_spun{};
+	};
+
+	vector<Fan> found_fans;
+
+	//* Populate found_fans vector
+	void get_fans();
 }
 
 #if defined(GPU_SUPPORT)
@@ -386,6 +397,7 @@ namespace Shared {
 			Cpu::available_sensors.push_back(sensor);
 		}
 		Cpu::core_mapping = Cpu::get_core_mapping();
+		Cpu::get_fans();
 
 		Cpu::container_engine = detect_container();
 
@@ -619,6 +631,43 @@ namespace Cpu {
 		}
 
 		return not found_sensors.empty();
+	}
+
+	void get_fans() {
+		try {
+			for (const auto& dir : fs::directory_iterator("/sys/class/hwmon")) {
+				//? Skip graphics cards, polling them could keep an otherwise suspended gpu awake
+				if (fs::exists(dir.path() / "device/drm")) continue;
+
+				const fs::path hwmon = fs::canonical(dir.path());
+				for (const auto& file : fs::directory_iterator(hwmon)) {
+					const string filename = file.path().filename();
+					if (filename.starts_with("fan") and filename.ends_with("_input"))
+						found_fans.push_back({hwmon, atoi(filename.c_str() + 3)}); // skip "fan" prefix
+				}
+			}
+		}
+		catch (const std::exception& e) {
+			Logger::debug("Cpu::get_fans() : {}", e.what());
+		}
+
+		//? Sort on device path to get the same order regardless of hwmon numbering
+		rng::sort(found_fans, [](const auto& a, const auto& b) {
+			return std::tie(a.hwmon, a.id) < std::tie(b.hwmon, b.id);
+		});
+	}
+
+	static void update_fans() {
+		current_cpu.fan_rpm.clear();
+		for (auto& fan : found_fans) {
+			long long rpm{};
+			ifstream file(fan.hwmon / fmt::format("fan{}_input", fan.id));
+			if (not (file >> rpm)) continue;
+
+			//? Unused fan headers and some drivers constantly report 0 RPM, so ignore fans until they have been seen spinning
+			if (rpm > 0) fan.has_spun = true;
+			if (fan.has_spun) current_cpu.fan_rpm.push_back(rpm);
+		}
 	}
 
 	static void update_sensors() {
@@ -1240,6 +1289,11 @@ namespace Cpu {
 
 		if (Config::getB("show_cpu_watts") and supports_watts)
 			current_cpu.usage_watts = get_cpuConsumptionWatts();
+
+		if (Config::getB("show_fan_speed"))
+			update_fans();
+		else
+			current_cpu.fan_rpm.clear();
 
 		cpu.active_cpus = std::make_optional(detect_active_cpus());
 

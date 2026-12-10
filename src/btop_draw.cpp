@@ -969,7 +969,29 @@ namespace Cpu {
 			}
 
 			int len = load_avg_pre.size() + load_avg.size();
-			out += Mv::to(b_y + cy, b_x + 1) + string(max(b_width - len - 2, 0), ' ') + Theme::c("main_fg") + Fx::b + load_avg_pre + Fx::ub + load_avg;
+			int space_left = max(b_width - len - 2, 0);
+			out += Mv::to(b_y + cy, b_x + 1) + Theme::c("main_fg");
+
+			//? Fan speeds, uses the most detailed variant that fits to the left of the load average
+			if (not cpu.fan_rpm.empty()) {
+				string all_fans;
+				for (const auto& rpm : cpu.fan_rpm) all_fans += fmt::format(" {}", rpm);
+				const string fastest_fan = fmt::format("{} RPM", rng::max(cpu.fan_rpm));
+
+				for (const auto& [label, speed] : {
+					std::pair{"Fan:"s, all_fans + " RPM"},
+					std::pair{"Fan max:"s, ' ' + fastest_fan},
+					std::pair{""s, fastest_fan}
+				}) {
+					const int fan_len = label.size() + speed.size();
+					if (fan_len >= space_left) continue;
+					out += Fx::b + label + Fx::ub + speed;
+					space_left -= fan_len;
+					break;
+				}
+			}
+
+			out += string(space_left, ' ') + Fx::b + load_avg_pre + Fx::ub + load_avg;
 		}
 
 	#ifdef GPU_SUPPORT

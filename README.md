@@ -1455,6 +1455,9 @@ show_uptime = true
 #* Shows the CPU package current power consumption in watts. Requires running `make setcap` or `make setuid` or running with sudo.
 show_cpu_watts = true
 
+#* Show fan speeds in the CPU box. Fans are shown once they have been seen spinning, fans on graphics cards are ignored.
+show_fan_speed = true
+
 #* Show cpu temperature.
 check_temp = true
 
