@@ -1243,6 +1243,25 @@ namespace Cpu {
 
 		cpu.active_cpus = std::make_optional(detect_active_cpus());
 
+		// GB10 ACPI tachometers: read only, identify by ACPI device, not hwmon index.
+		cpu.gb10_fan_rpm.fill(-1);
+		std::error_code fan_ec;
+		for (fs::directory_iterator it("/sys/class/hwmon", fan_ec), end;
+		     !fan_ec && it != end; it.increment(fan_ec)) {
+			const auto path = it->path();
+			string name;
+			if (!(ifstream(path / "name") >> name) || name != "acpi_fan") continue;
+			std::error_code device_ec;
+			const auto device = fs::canonical(path / "device", device_ec).filename().string();
+			if (device_ec) continue;
+			const int index = device == "PNP0C0B:00" ? 0 : device == "PNP0C0B:01" ? 1 : -1;
+			if (index < 0) continue;
+			long long rpm = -1;
+			if (ifstream(path / "fan1_input") >> rpm && rpm >= 0)
+				cpu.gb10_fan_rpm[index] = rpm;
+		}
+
+
 		return cpu;
 	}
 }

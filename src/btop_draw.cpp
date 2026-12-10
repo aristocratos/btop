@@ -548,6 +548,7 @@ namespace Cpu {
 	int x = 1, y = 1, width = 20, height;
 	int b_columns, b_column_size;
 	int b_x, b_y, b_width, b_height;
+	int fan_rows = 0;
 	float max_observed_pwr = 1.0f;
 
 	int graph_up_height, graph_low_height;
@@ -902,7 +903,7 @@ namespace Cpu {
 	#ifdef GPU_SUPPORT
 		n_gpus_to_show = show_gpu ? (gpus.size() - (gpu_always ? 0 : Gpu::shown)) : 0;
 	#endif
-		max_row -= n_gpus_to_show;
+		max_row -= n_gpus_to_show + fan_rows;
 
 		auto is_cpu_enabled = [&cpu](const std::int32_t num) -> bool {
 			return !cpu.active_cpus.has_value() || std::ranges::find(cpu.active_cpus.value(), num) != cpu.active_cpus.value().end();
@@ -959,7 +960,7 @@ namespace Cpu {
 
 		//? Load average
 		if (cy < b_height - 1 and cc <= b_columns) {
-			cy = b_height - 2 - n_gpus_to_show;
+			cy = b_height - 2 - n_gpus_to_show - fan_rows;
 
 			string load_avg_pre = "Load avg:";
 			string load_avg;
@@ -1019,6 +1020,20 @@ namespace Cpu {
 			}
 		}
 	#endif
+
+		// GB10 fans occupy the last two interior rows of the CPU statistics box.
+		for (int i = 0; i < fan_rows; ++i) {
+			const auto rpm = cpu.gb10_fan_rpm[i];
+			const auto pct = rpm < 0 ? 0LL : clamp(rpm * 100 / 4350, 0LL, 100LL);
+			const string value = rpm < 0 ? "N/A" : fmt::format("{:3}% {:4} RPM", pct, rpm);
+			const int bars = b_width - 2 - 6 - static_cast<int>(value.size());
+			const int filled = bars > 0 ? static_cast<int>((pct * bars + 50) / 100) : 0;
+			out += Mv::to(b_y + b_height - 1 - fan_rows + i, b_x + 1)
+				+ Theme::c("main_fg") + Fx::b + fmt::format("FAN{} ", i) + Fx::ub;
+			if (bars > 0) out += Theme::g("cpu").at(pct) + Symbols::meter * filled
+				+ Theme::c("inactive_fg") + Symbols::meter * (bars - filled) + " ";
+			out += Theme::c("main_fg") + value;
+		}
 
 		redraw = false;
 		return out + Fx::reset;
@@ -2356,6 +2371,10 @@ namespace Draw {
 		#else
 			b_height = min(height - 2, (int)ceil((double)Shared::coreCount / b_columns) + 4);
 		#endif
+
+			// Reserve fan rows only when all core and GPU rows still fit.
+			fan_rows = (b_width >= 22 && b_height + 2 <= height - 2) ? 2 : 0;
+			b_height += fan_rows;
 
 			b_x = x + width - b_width - 1;
 			b_y = y + ceil((double)(height - 2) / 2) - ceil((double)b_height / 2) + 1;

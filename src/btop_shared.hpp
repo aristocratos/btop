@@ -230,6 +230,7 @@ namespace Cpu {
 			{"guest_nice", {}}
 		};
 		vector<deque<long long>> core_percent;
+		std::array<long long, 2> gb10_fan_rpm{{-1, -1}};
 		vector<deque<long long>> temp;
 		long long temp_max = 0;
 		array<double, 3> load_avg;
