@@ -215,6 +215,7 @@ namespace Menu {
 		{"Selected k", "Kill selected process with SIGKILL - 9."},
 		{"Selected s", "Select or enter signal to send to process."},
 		{"Selected N", "Select new nice value for selected process."},
+		{"Detailed PgUp/PgDn", "Scrolls a long command line in detailed view."},
 		{"", " "},
 		{"", "For bug reporting and project updates, visit:"},
 		{"", "https://github.com/aristocratos/btop"},

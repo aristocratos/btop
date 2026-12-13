@@ -393,8 +393,8 @@ namespace Input {
 				else if (key.starts_with("mouse_")) {
 					redraw = false;
 					const auto& [col, line] = mouse_pos;
-					const int y = (Config::getB("show_detailed") ? Proc::y + 8 : Proc::y);
-					const int height = (Config::getB("show_detailed") ? Proc::height - 8 : Proc::height);
+					const int y = (Config::getB("show_detailed") ? Proc::y + Proc::detailed_height : Proc::y);
+					const int height = (Config::getB("show_detailed") ? Proc::height - Proc::detailed_height : Proc::height);
 					const auto in_proc_box = col >= Proc::x + 1 and col < Proc::x + Proc::width and line >= y + 1 and line < y + height - 1;
 					if (key == "mouse_click") {
 						if (in_proc_box) {
@@ -449,6 +449,17 @@ namespace Input {
 							redraw = true;
 						}
 					}
+					else if (key.starts_with("mouse_scroll_") and Config::getB("show_detailed")
+						and col >= Proc::x + 1 and col < Proc::x + Proc::width
+						and line >= Proc::y and line < Proc::y + Proc::detailed_height
+						and Proc::detailed_cmd_lines > Proc::detailed_cmd_visible) {
+						const int max_offset = Proc::detailed_cmd_lines - Proc::detailed_cmd_visible;
+						if (key == "mouse_scroll_down")
+							Proc::detailed_cmd_offset = std::min(max_offset, Proc::detailed_cmd_offset + 3);
+						else if (key == "mouse_scroll_up")
+							Proc::detailed_cmd_offset = std::max(0, Proc::detailed_cmd_offset - 3);
+						redraw = true;
+					}
 					else if (key.starts_with("mouse_scroll_") and in_proc_box) {
 						goto proc_mouse_scroll;
 					}
@@ -464,6 +475,7 @@ namespace Input {
 					}
 					else if (Config::getI("proc_selected") > 0 and Config::getI("detailed_pid") != Config::getI("selected_pid")) {
 						Config::set("detailed_pid", Config::getI("selected_pid"));
+						Proc::detailed_cmd_offset = 0;
 						Config::set("proc_last_selected", Config::getI("proc_selected"));
 						Config::set("proc_selected", 0);
 						if (Config::getB("proc_follow_detailed")) {
@@ -484,6 +496,7 @@ namespace Input {
 						else if (Config::getI("proc_last_selected") > 0) Config::set("proc_selected", Config::getI("proc_last_selected"));
 						Config::set("proc_last_selected", 0);
 						Config::set("detailed_pid", 0);
+						Proc::detailed_cmd_offset = 0;
 						Config::set("show_detailed", false);
 					}
 					Config::set("update_following", true);
@@ -519,6 +532,19 @@ namespace Input {
 				    Menu::show(Menu::Menus::Renice);
 				    return;
 			    }
+				else if (Config::getB("show_detailed") and Config::getI("proc_selected") == 0
+					and Proc::detailed_cmd_lines > Proc::detailed_cmd_visible
+					and (is_in(key, "page_up", "page_down", "home", "end") or (vim_keys and is_in(key, "g", "G")))) {
+					const int max_offset = Proc::detailed_cmd_lines - Proc::detailed_cmd_visible;
+					if (key == "page_down")
+						Proc::detailed_cmd_offset = std::min(max_offset, Proc::detailed_cmd_offset + Proc::detailed_cmd_visible);
+					else if (key == "page_up")
+						Proc::detailed_cmd_offset = std::max(0, Proc::detailed_cmd_offset - Proc::detailed_cmd_visible);
+					else if (key == "home" or key == "g")
+						Proc::detailed_cmd_offset = 0;
+					else
+						Proc::detailed_cmd_offset = max_offset;
+				}
 				else if (is_in(key, "up", "down", "page_up", "page_down", "home", "end") or (vim_keys and is_in(key, "j", "k", "g", "G"))) {
 					proc_mouse_scroll:
 					redraw = false;
