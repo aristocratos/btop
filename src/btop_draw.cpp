@@ -2303,6 +2303,12 @@ namespace Draw {
 		Net::shown = boxes.contains("net");
 		Proc::shown = boxes.contains("proc");
 
+		//* Mem box drawn as a full-width top row instead of a column, only with cpu and net hidden
+		bool mem_on_top = Config::getB("mem_on_top") and Mem::shown and Proc::shown and not Cpu::shown and not Net::shown;
+	#ifdef GPU_SUPPORT
+		mem_on_top = mem_on_top and Gpu::shown == 0;
+	#endif
+
 		//* Calculate and draw cpu box outlines
 		if (Cpu::shown) {
 			using namespace Cpu;
@@ -2434,6 +2440,13 @@ namespace Draw {
 			auto swap_disk = Config::getB("swap_disk");
 			auto mem_graphs = Config::getB("mem_graphs");
 
+			if (mem_on_top) {
+				width = Term::width;
+				height = max(min_height, (int)round((double)Term::height * height_p / 100));
+				x = 1;
+				y = 1;
+			}
+			else {
 			width = round((double)Term::width * (Proc::shown ? width_p : 100) / 100);
 		#ifdef GPU_SUPPORT
 			height = floor(static_cast<double>(Term::height) * (100 - Net::height_p * Net::shown*4 / ((Gpu::shown != 0 and Cpu::shown) + 4)) / 100) - Cpu::height - Gpu::total_height;
@@ -2451,6 +2464,7 @@ namespace Draw {
 			else
 				y = cpu_bottom ? 1 : Cpu::height + 1;
 		#endif
+			}
 
 			if (show_disks) {
 				mem_width = ceil((double)(width - 3) / 2);
@@ -2532,6 +2546,13 @@ namespace Draw {
 		//* Calculate and draw proc box outlines
 		if (Proc::shown) {
 			using namespace Proc;
+			if (mem_on_top) {
+				width = Term::width;
+				height = Term::height - Mem::height;
+				x = 1;
+				y = Mem::height + 1;
+			}
+			else {
 			width = Term::width - (Mem::shown ? Mem::width : (Net::shown ? Net::width : 0));
 		#ifdef GPU_SUPPORT
 			height = Term::height - Cpu::height - Gpu::total_height;
@@ -2544,6 +2565,7 @@ namespace Draw {
 		#else
 			y = (cpu_bottom and Cpu::shown) ? 1 : Cpu::height + 1;
 		#endif
+			}
 			select_max = height - 3;
 			box = createBox(x, y, width, height, Theme::c("proc_box"), true, "proc", "", 4);
 		}
