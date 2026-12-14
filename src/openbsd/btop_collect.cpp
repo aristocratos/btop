@@ -71,8 +71,6 @@ tab-size = 4
 #include "../btop_shared.hpp"
 #include "../btop_tools.hpp"
 
-#include "./sysctlbyname.h"
-
 using std::clamp, std::string_literals::operator""s, std::cmp_equal, std::cmp_less, std::cmp_greater;
 using std::ifstream, std::numeric_limits, std::streamsize, std::round, std::max, std::min;
 namespace fs = std::filesystem;
@@ -146,23 +144,27 @@ namespace Shared {
 			Logger::warning("Could not get system clock ticks per second. Defaulting to 100, processes cpu usage might be incorrect.");
 		}
 
+		mib[1] = HW_PHYSMEM64;
 		int64_t memsize = 0;
 		size_t size = sizeof(memsize);
-		if (sysctlbyname("hw.physmem", &memsize, &size, nullptr, 0) < 0) {
+		if (sysctl(mib, 2, &memsize, &size, nullptr, 0) < 0) {
 			Logger::warning("Could not get memory size");
 		}
 		totalMem = memsize;
 
+		mib[0] = CTL_KERN;
+		mib[1] = KERN_BOOTTIME;
 		struct timeval result;
 		size = sizeof(result);
-		if (sysctlbyname("kern.boottime", &result, &size, nullptr, 0) < 0) {
+		if (sysctl(mib, 2, &result, &size, nullptr, 0) < 0) {
 			Logger::warning("Could not get boot time");
 		} else {
 			bootTime = result.tv_sec;
 		}
 
+		mib[1] = KERN_FSCALE;
 		size = sizeof(kfscale);
-		if (sysctlbyname("kern.fscale", &kfscale, &size, nullptr, 0) == -1) {
+		if (sysctl(mib, 2, &kfscale, &size, nullptr, 0) == -1) {
 			kfscale = 2048;
 		}
 
@@ -209,7 +211,8 @@ namespace Cpu {
 		string name;
 		char buffer[1024];
 		size_t size = sizeof(buffer);
-		if (sysctlbyname("hw.model", &buffer, &size, nullptr, 0) < 0) {
+		int mib[] = {CTL_HW, HW_MODEL};
+		if (sysctl(mib, 2, &buffer, &size, nullptr, 0) < 0) {
 			Logger::error("Failed to get CPU name");
 			return name;
 		}
@@ -290,8 +293,9 @@ namespace Cpu {
 	string get_cpuHz() {
 		unsigned int freq = 1;
 		size_t size = sizeof(freq);
+		int mib[] = {CTL_HW, HW_CPUSPEED};
 
-		if (sysctlbyname("hw.cpuspeed", &freq, &size, nullptr, 0) < 0) {
+		if (sysctl(mib, 2, &freq, &size, nullptr, 0) < 0) {
 			return "";
 		}
 		return std::to_string(freq / 1000.0 ).substr(0, 3); // seems to be in MHz
