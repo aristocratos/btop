@@ -215,7 +215,7 @@ jobs:
         uses: vmactions/openbsd-vm@f1ca8bc8ecc5b6ef7218e5b914836e067e1546d3 # v1.4.9
         with:
           arch: x86_64
-          release: "7.9"
+          release: "8.0"
           envs: "STATIC STRIP"
           run: |
             pkg_add coreutils gmake
