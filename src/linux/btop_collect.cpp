@@ -1990,6 +1990,7 @@ namespace Gpu {
 		// Collect GPU cycles from all processes' fdinfo with client-id deduplication.
 		static FdinfoCycles collect_fdinfo_cycles(const string& pci_slot) {
 			FdinfoCycles result;
+			const string self_pid = to_string(getpid());
 
 			try {
 				for (const auto& proc_entry : fs::directory_iterator("/proc")) {
@@ -1997,6 +1998,8 @@ namespace Gpu {
 
 					string pid_str = proc_entry.path().filename().string();
 					if (pid_str.empty() or not std::isdigit(static_cast<unsigned char>(pid_str[0]))) continue;
+					// Skip btop: its render fd for the VRAM query is an idle xe client and would block the gtidle fallback.
+					if (pid_str == self_pid) continue;
 
 					// Prefilter on /proc/<pid>/fd/ symlinks so we only open
 					// fdinfo entries for fds that point at a DRM node. On a
