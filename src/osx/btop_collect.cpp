@@ -590,6 +590,9 @@ namespace Gpu {
 		template bool collect<false>(gpu_info*);
 	} // namespace AppleSilicon
 
+	void set_sampling_active(bool) {
+	}
+
 	//? Collect data from Apple Silicon GPU
 	auto collect(bool no_update) -> vector<gpu_info>& {
 		if (Runner::stopping or (no_update and not gpus.empty())) return gpus;

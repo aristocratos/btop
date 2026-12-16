@@ -74,6 +74,24 @@ extern "C" {
 	#if defined(__clang__)
 		#pragma clang diagnostic pop
 	#endif // __clang__
+
+	//? The xe UAPI header uses flexible array members, which are non-standard in C++
+	//? but intentional in the kernel ABI; don't warn about them.
+	#if defined(__GNUC__)
+		#pragma GCC diagnostic push
+		#pragma GCC diagnostic ignored "-Wpedantic"
+	#endif
+extern "C" {
+	#include "intel_gpu_top/xe_drm.h"
+}
+	#if defined(__GNUC__)
+		#pragma GCC diagnostic pop
+	#endif
+
+	#include <fcntl.h>
+	#include <linux/perf_event.h>
+	#include <sys/ioctl.h>
+	#include <sys/syscall.h>
 #endif
 
 using std::abs;
@@ -317,6 +335,38 @@ namespace Gpu {
 		uint32_t device_count = 0;
 		vector<device_paths> devices;
 	}
+
+	//? Intel xe driver data collection — sysfs fallback for when the i915 PMU
+	//? engine discovery (Intel namespace) cannot bind. xe does not expose
+	//? gpu_busy_percent; utilization is derived from the cumulative
+	//? gtidle/idle_residency_ms counter instead.
+	namespace Xsysfs {
+		struct perf_engine {
+			int fd_active = -1;
+			int fd_total = -1;
+			unsigned long long last_active = 0;
+			unsigned long long last_total = 0;
+			bool primed = false;
+		};
+
+		struct device_paths {
+			std::filesystem::path device;
+			vector<std::filesystem::path> idle_counters; //? tile*/gt*/gtidle/idle_residency_ms
+			std::filesystem::path freq;                  //? tile*/gt*/freq0/act_freq (MHz)
+			vector<perf_engine> engines;                 //? xe PMU tick counters, when perf access is allowed
+			bool has_busy;
+			bool has_freq;
+			vector<long long> last_idle_ms;
+			vector<std::chrono::steady_clock::time_point> last_idle_ts;
+		};
+
+		bool initialized = false;
+		bool init();
+		bool shutdown();
+		template <bool is_init> bool collect(gpu_info* gpus_slice);
+		uint32_t device_count = 0;
+		vector<device_paths> devices;
+	}
 }
 
 #endif // GPU_SUPPORT
@@ -403,6 +453,7 @@ namespace Shared {
 
 		if (shown_gpus.contains("intel")) {
 			Gpu::Intel::init();
+			Gpu::Xsysfs::init(); //? xe-driver fallback; self-skips when i915 PMU worked or no xe devices
 		}
 
 		if (not Gpu::gpu_names.empty()) {
@@ -2211,6 +2262,351 @@ namespace Gpu {
 		template bool collect<1>(gpu_info*);
 	}
 
+	//? Intel xe sysfs backend — used when the i915 PMU path (Intel namespace)
+	//? cannot enumerate engines, which is always the case under the xe driver.
+	namespace Xsysfs {
+		//? Read a sysfs node containing a single integer; return fallback on missing/parse error.
+		static long long read_ll(const std::filesystem::path& path, long long fallback = -1) {
+			try {
+				return std::stoll(readfile(path, std::to_string(fallback)));
+			} catch (const std::exception&) {
+				return fallback;
+			}
+		}
+
+		//? Parse Linux cpulist syntax ("0", "0-3", "0,4-5") used by PMU cpumask nodes.
+		static vector<int> parse_cpulist(const string& mask) {
+			vector<int> cpus;
+			const auto parse_int = [](const string& value, int& out) {
+				const auto result = std::from_chars(value.data(), value.data() + value.size(), out);
+				return result.ec == std::errc{} and result.ptr == value.data() + value.size();
+			};
+
+			for (const auto& part : ssplit(mask, ',')) {
+				const auto range = ssplit(part, '-');
+				int first = -1, last = -1;
+				if (range.size() == 1 and parse_int(range.at(0), first)) last = first;
+				else if (range.size() != 2 or not parse_int(range.at(0), first) or not parse_int(range.at(1), last)) continue;
+				if (first >= 0 and last >= first) {
+					for (int cpu = first; cpu <= last; ++cpu) cpus.push_back(cpu);
+				}
+			}
+			return cpus;
+		}
+
+		//? Open a counting perf event on a device PMU. Uncore PMUs may reject cpu -1,
+		//? and CPUs listed in the PMU cpumask can be offline, so try every candidate
+		//? before giving up. Other errors (notably permission errors) stop the probe
+		//? immediately and preserve the sysfs fallback.
+		static int perf_open_event(const std::filesystem::path& pmu_path, long type, unsigned long long config) {
+			struct perf_event_attr attr{};
+			attr.type = (__u32)type;
+			attr.size = sizeof(attr);
+			attr.config = config;
+
+			const auto open_on_cpu = [&](int cpu, int& error) {
+				const int fd = (int)syscall(SYS_perf_event_open, &attr, -1, cpu, -1, 0);
+				error = fd >= 0 ? 0 : errno;
+				return fd;
+			};
+
+			int error = 0;
+			int fd = open_on_cpu(-1, error);
+			if (fd >= 0) return fd;
+			if (error != EINVAL and error != ENODEV) return -1;
+
+			string mask = readfile(pmu_path / "cpumask", "");
+			while (not mask.empty() and (mask.back() == '\n' or mask.back() == ' ')) mask.pop_back();
+			vector<int> cpus = parse_cpulist(mask);
+			if (cpus.empty()) {
+				cpus.reserve(Shared::coreCount);
+				for (int cpu = 0; cpu < (int)Shared::coreCount; ++cpu) cpus.push_back(cpu);
+			}
+
+			for (const int cpu : cpus) {
+				fd = open_on_cpu(cpu, error);
+				if (fd >= 0) return fd;
+				if (error != EINVAL and error != ENODEV) return -1;
+			}
+			return -1;
+		}
+
+		//? Populate d.engines with xe PMU tick-counter fds for every hardware engine
+		//? reported by DRM_XE_DEVICE_QUERY_ENGINES, per Documentation/gpu/xe (xe_pmu.c):
+		//? engine events encode event id | instance << 12 | class << 20 | gt << 60.
+		//? Silently leaves engines empty when perf access is denied — counting device
+		//? PMU events system-wide requires CAP_PERFMON or perf_event_paranoid <= 0 —
+		//? and the gtidle residency fallback stays in use.
+		static void probe_pmu_engines(device_paths& d) {
+			std::error_code ec;
+
+			//? Render node is advertised in the card's drm/ subdir as renderDxxx.
+			string render_node;
+			for (const auto& e : std::filesystem::directory_iterator(d.device / "drm", ec)) {
+				if (e.path().filename().string().starts_with("renderD")) {
+					render_node = "/dev/dri/" + e.path().filename().string();
+					break;
+				}
+			}
+			if (render_node.empty()) return;
+
+			//? PMU name is "xe_" + PCI address with colons replaced by underscores.
+			const auto pci = std::filesystem::read_symlink(d.device, ec);
+			if (ec) return;
+			string pmu_name = pci.filename().string();
+			std::ranges::replace(pmu_name, ':', '_');
+			const auto pmu_path = std::filesystem::path("/sys/bus/event_source/devices") / ("xe_" + pmu_name);
+			const long type = read_ll(pmu_path / "type", -1);
+			if (type < 0) return;
+
+			const int drm_fd = ::open(render_node.c_str(), O_RDWR | O_CLOEXEC);
+			if (drm_fd < 0) return;
+
+			struct drm_xe_device_query query{};
+			query.query = DRM_XE_DEVICE_QUERY_ENGINES;
+			if (::ioctl(drm_fd, DRM_IOCTL_XE_DEVICE_QUERY, &query) == 0 and query.size > 0) {
+				vector<char> buf(query.size);
+				query.data = (uintptr_t)buf.data();
+				if (::ioctl(drm_fd, DRM_IOCTL_XE_DEVICE_QUERY, &query) == 0) {
+					const auto* engines = (const drm_xe_query_engines*)buf.data();
+					for (uint32_t i = 0; i < engines->num_engines; ++i) {
+						const auto& in = engines->engines[i].instance;
+						const unsigned long long base =
+							((unsigned long long)in.engine_instance << 12) |
+							((unsigned long long)in.engine_class << 20) |
+							((unsigned long long)in.gt_id << 60);
+						perf_engine pe;
+						pe.fd_active = perf_open_event(pmu_path, type, base | 0x02); //? engine-active-ticks
+						pe.fd_total = perf_open_event(pmu_path, type, base | 0x03);  //? engine-total-ticks
+						if (pe.fd_active >= 0 and pe.fd_total >= 0) {
+							d.engines.push_back(pe);
+						}
+						else {
+							if (pe.fd_active >= 0) ::close(pe.fd_active);
+							if (pe.fd_total >= 0) ::close(pe.fd_total);
+						}
+					}
+				}
+			}
+			::close(drm_fd);
+		}
+
+		bool pmu_active = false;
+
+		static void close_pmu_engines(device_paths& d) {
+			for (auto& pe : d.engines) {
+				if (pe.fd_active >= 0) ::close(pe.fd_active);
+				if (pe.fd_total >= 0) ::close(pe.fd_total);
+			}
+			d.engines.clear();
+		}
+
+		static void reset_idle_baselines(device_paths& d) {
+			rng::fill(d.last_idle_ms, -1);
+			rng::fill(d.last_idle_ts, std::chrono::steady_clock::time_point{});
+		}
+
+		//? PMU events keep runtime-PM/forcewake references while open. Open them only
+		//? for collection sessions and close them again when no GPU view consumes data.
+		void set_active(bool active) {
+			if (not initialized or active == pmu_active) return;
+			if (active) {
+				for (auto& d : devices) {
+					if (d.has_busy) probe_pmu_engines(d);
+				}
+			}
+			else {
+				for (auto& d : devices) {
+					close_pmu_engines(d);
+					reset_idle_baselines(d);
+				}
+			}
+			pmu_active = active;
+		}
+
+		bool init() {
+			if (initialized) return false;
+			devices.clear();
+
+			const std::filesystem::path drm_root("/sys/class/drm");
+			std::error_code ec;
+			if (not std::filesystem::is_directory(drm_root, ec)) return false;
+
+			for (const auto& entry : std::filesystem::directory_iterator(drm_root, ec)) {
+				if (not Asysfs::is_card_node(entry.path().filename().string())) continue;
+
+				const auto device_link = entry.path() / "device";
+				if (not std::filesystem::exists(device_link, ec) or ec) continue;
+
+				string vendor = readfile(device_link / "vendor", "");
+				while (not vendor.empty() and (vendor.back() == '\n' or vendor.back() == ' ')) vendor.pop_back();
+				if (vendor != "0x8086") continue;
+
+				const auto driver_link = std::filesystem::read_symlink(device_link / "driver", ec);
+				if (ec or driver_link.filename().string() != "xe") continue;
+
+				device_paths d{};
+				d.device = device_link;
+				d.has_busy = false;
+				d.has_freq = false;
+
+				//? Walk tile*/gt* looking for gtidle counters and freq nodes. GTs are
+				//? per-tile under xe; take every idle counter and report the busiest.
+				for (const auto& tile : std::filesystem::directory_iterator(device_link, ec)) {
+					if (ec or tile.path().filename().string().rfind("tile", 0) != 0) continue;
+					std::error_code gt_ec;
+					for (const auto& gt : std::filesystem::directory_iterator(tile.path(), gt_ec)) {
+						if (gt_ec or gt.path().filename().string().rfind("gt", 0) != 0) continue;
+						const auto idle = gt.path() / "gtidle" / "idle_residency_ms";
+						if (std::filesystem::exists(idle, gt_ec) and not gt_ec) {
+							d.idle_counters.push_back(idle);
+							d.has_busy = true;
+						}
+						if (not d.has_freq) {
+							const auto f = gt.path() / "freq0" / "act_freq";
+							if (std::filesystem::exists(f, gt_ec) and not gt_ec) {
+								d.freq = f;
+								d.has_freq = true;
+							}
+						}
+					}
+				}
+
+				if (not (d.has_busy or d.has_freq)) {
+					Logger::debug("xe sysfs: skipping {} — no readable metrics", device_link.string());
+					continue;
+				}
+
+				d.last_idle_ms.assign(d.idle_counters.size(), -1);
+				d.last_idle_ts.assign(d.idle_counters.size(), {});
+				devices.push_back(std::move(d));
+			}
+
+			device_count = (uint32_t)devices.size();
+			if (device_count == 0) return false;
+
+			const uint32_t offset = Nvml::device_count + Rsmi::device_count
+				+ Asysfs::device_count + Intel::device_count;
+			gpus.resize(gpus.size() + device_count);
+			gpu_names.resize(gpus.size());
+			for (uint32_t i = 0; i < device_count; ++i) {
+				gpu_names[offset + i] = "Intel GPU (xe)";
+			}
+
+			initialized = true;
+			Logger::info("Using xe sysfs for {} Intel GPU(s)", device_count);
+			Xsysfs::collect<1>(gpus.data() + offset);
+			return true;
+		}
+
+		bool shutdown() {
+			if (not initialized) return false;
+			for (auto& d : devices) close_pmu_engines(d);
+			pmu_active = false;
+			devices.clear();
+			device_count = 0;
+			initialized = false;
+			return true;
+		}
+
+		template <bool is_init> bool collect(gpu_info* gpus_slice) {
+			if (not initialized) return false;
+
+			for (uint32_t i = 0; i < device_count; ++i) {
+				gpu_info& gpu = gpus_slice[i];
+				device_paths& d = devices[i];
+
+				if constexpr (is_init) {
+					gpu.supported_functions = {
+						.gpu_utilization = d.has_busy,
+						.mem_utilization = false,
+						.gpu_clock = d.has_freq,
+						.mem_clock = false,
+						.pwr_usage = false,
+						.pwr_state = false,
+						.temp_info = false,
+						.mem_total = false,
+						.mem_used = false,
+						.pcie_txrx = false,
+						.encoder_utilization = false,
+						.decoder_utilization = false,
+					};
+					gpu.pwr_max_usage = 0;
+				}
+
+				if (not d.engines.empty()) {
+					//? Real per-engine utilization: active/total tick deltas since the
+					//? last sample, reported as the busiest engine like the i915 backend.
+					long long max_busy = 0;
+					bool have_prev = false;
+					bool pmu_read = false;
+					for (auto& pe : d.engines) {
+						unsigned long long active = 0, total = 0;
+						if (::read(pe.fd_active, &active, sizeof(active)) != sizeof(active)
+							or ::read(pe.fd_total, &total, sizeof(total)) != sizeof(total))
+							continue;
+						pmu_read = true;
+						if (pe.primed and total > pe.last_total) {
+							max_busy = std::max(max_busy,
+								(long long)std::lround(100.0 * (double)(active - pe.last_active) / (double)(total - pe.last_total)));
+							have_prev = true;
+						}
+						pe.last_active = active;
+						pe.last_total = total;
+						pe.primed = true;
+					}
+					if (pmu_read) {
+						//? First sample has no delta — report 0 rather than a stale spike.
+						gpu.gpu_percent.at("gpu-totals").push_back(std::clamp(have_prev ? max_busy : 0LL, 0LL, 100LL));
+					}
+					else {
+						//? Broken PMU descriptors are not evidence of an idle GPU; drop them
+						//? and prime the residency fallback from the current sample instead.
+						close_pmu_engines(d);
+						reset_idle_baselines(d);
+					}
+				}
+				if (d.engines.empty() and d.has_busy) {
+					//? No PMU access — estimate non-idle time from gtidle residency deltas.
+					//? Each counter keeps its own timestamp so a failed read on one GT
+					//? doesn't stretch or compress the interval of the next delta.
+					long long max_busy = 0;
+					bool have_prev = false;
+					for (size_t j = 0; j < d.idle_counters.size(); ++j) {
+						const long long idle_now = read_ll(d.idle_counters[j], -1);
+						if (idle_now < 0) continue;
+						const auto read_ts = std::chrono::steady_clock::now();
+						if (d.last_idle_ms[j] >= 0 and d.last_idle_ts[j].time_since_epoch().count() != 0) {
+							const double wall_ms = std::chrono::duration<double, std::milli>(read_ts - d.last_idle_ts[j]).count();
+							const double idle_ms = (double)(idle_now - d.last_idle_ms[j]);
+							if (wall_ms > 0) {
+								const long long busy = std::clamp((long long)std::lround(100.0 * (1.0 - idle_ms / wall_ms)), 0LL, 100LL);
+								max_busy = std::max(max_busy, busy);
+								have_prev = true;
+							}
+						}
+						d.last_idle_ms[j] = idle_now;
+						d.last_idle_ts[j] = read_ts;
+					}
+					gpu.gpu_percent.at("gpu-totals").push_back(have_prev ? max_busy : 0LL);
+				}
+
+				if (d.has_freq) {
+					gpu.gpu_clock_speed = (unsigned int)std::max(0LL, read_ll(d.freq));
+				}
+			}
+			return true;
+		}
+
+		//? Explicit template instantiations referenced from Shared::init and Gpu::collect.
+		template bool collect<0>(gpu_info*);
+		template bool collect<1>(gpu_info*);
+	}
+
+	void set_sampling_active(bool active) {
+		Xsysfs::set_active(active);
+	}
+
 	//? Collect data from GPU-specific libraries
 	auto collect(bool no_update) -> vector<gpu_info>& {
 		if (Runner::stopping or (no_update and not gpus.empty())) return gpus;
@@ -2222,15 +2618,20 @@ namespace Gpu {
 		Rsmi::collect<0>(gpus.data() + Nvml::device_count); // size = Rsmi::device_count
 		Asysfs::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count); // size = Asysfs::device_count
 		Intel::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count + Asysfs::device_count); // size = Intel::device_count
+		Xsysfs::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count + Asysfs::device_count + Intel::device_count); // size = Xsysfs::device_count
 
 		//* Calculate average usage
+		const int history_width = width != 0 ? width : Cpu::width;
 		long long avg = 0;
 		long long mem_usage_total = 0;
 		long long mem_total = 0;
 		long long pwr_total = 0;
+		long long utilization_count = 0;
 		for (auto& gpu : gpus) {
-			if (gpu.supported_functions.gpu_utilization)
+			if (gpu.supported_functions.gpu_utilization and not gpu.gpu_percent.at("gpu-totals").empty()) {
 				avg += gpu.gpu_percent.at("gpu-totals").back();
+				++utilization_count;
+			}
 			if (gpu.supported_functions.mem_used)
 				mem_usage_total += gpu.mem_used;
 			if (gpu.supported_functions.mem_total)
@@ -2239,29 +2640,29 @@ namespace Gpu {
 				pwr_total += gpu.pwr_usage;
 
 			//* Trim vectors if there are more values than needed for graphs
-			if (width != 0) {
+			if (history_width != 0) {
 				//? GPU & memory utilization
-				while (cmp_greater(gpu.gpu_percent.at("gpu-totals").size(), width * 2)) gpu.gpu_percent.at("gpu-totals").pop_front();
-				while (cmp_greater(gpu.mem_utilization_percent.size(), width)) gpu.mem_utilization_percent.pop_front();
+				while (cmp_greater(gpu.gpu_percent.at("gpu-totals").size(), history_width * 2)) gpu.gpu_percent.at("gpu-totals").pop_front();
+				while (cmp_greater(gpu.mem_utilization_percent.size(), history_width)) gpu.mem_utilization_percent.pop_front();
 				//? Power usage
-				while (cmp_greater(gpu.gpu_percent.at("gpu-pwr-totals").size(), width)) gpu.gpu_percent.at("gpu-pwr-totals").pop_front();
+				while (cmp_greater(gpu.gpu_percent.at("gpu-pwr-totals").size(), history_width)) gpu.gpu_percent.at("gpu-pwr-totals").pop_front();
 				//? Temperature
 				while (cmp_greater(gpu.temp.size(), 18)) gpu.temp.pop_front();
 				//? Memory usage
-				while (cmp_greater(gpu.gpu_percent.at("gpu-vram-totals").size(), width/2)) gpu.gpu_percent.at("gpu-vram-totals").pop_front();
+				while (cmp_greater(gpu.gpu_percent.at("gpu-vram-totals").size(), history_width/2)) gpu.gpu_percent.at("gpu-vram-totals").pop_front();
 			}
 		}
 
-		shared_gpu_percent.at("gpu-average").push_back(avg / gpus.size());
+		shared_gpu_percent.at("gpu-average").push_back(utilization_count > 0 ? avg / utilization_count : 0);
 		if (mem_total != 0)
 			shared_gpu_percent.at("gpu-vram-total").push_back(static_cast<long long>(round(mem_usage_total * 100.0 / mem_total)));
 		if (gpu_pwr_total_max != 0)
 			shared_gpu_percent.at("gpu-pwr-total").push_back(clamp(static_cast<long long>(round(pwr_total * 100.0 / gpu_pwr_total_max)), 0ll, 100ll));
 
-		if (width != 0) {
-			while (cmp_greater(shared_gpu_percent.at("gpu-average").size(), width * 2)) shared_gpu_percent.at("gpu-average").pop_front();
-			while (cmp_greater(shared_gpu_percent.at("gpu-pwr-total").size(), width * 2)) shared_gpu_percent.at("gpu-pwr-total").pop_front();
-			while (cmp_greater(shared_gpu_percent.at("gpu-vram-total").size(), width * 2)) shared_gpu_percent.at("gpu-vram-total").pop_front();
+		if (history_width != 0) {
+			while (cmp_greater(shared_gpu_percent.at("gpu-average").size(), history_width * 2)) shared_gpu_percent.at("gpu-average").pop_front();
+			while (cmp_greater(shared_gpu_percent.at("gpu-pwr-total").size(), history_width * 2)) shared_gpu_percent.at("gpu-pwr-total").pop_front();
+			while (cmp_greater(shared_gpu_percent.at("gpu-vram-total").size(), history_width * 2)) shared_gpu_percent.at("gpu-vram-total").pop_front();
 		}
 
 		count = gpus.size();

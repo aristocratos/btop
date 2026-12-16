@@ -508,12 +508,19 @@ namespace Runner {
 			try {
 #if defined(GPU_SUPPORT)
 				//? GPU data collection
-				const bool gpu_in_cpu_panel = Gpu::gpu_names.size() > 0 and (
-					Config::getS("cpu_graph_lower").starts_with("gpu-")
-					or (Config::getS("cpu_graph_lower") == "Auto")
-					or Config::getS("cpu_graph_upper").starts_with("gpu-")
-					or (Gpu::shown == 0 and Config::getS("show_gpu_info") != "Off")
-				);
+				const auto& show_gpu_info = Config::getS("show_gpu_info");
+				const bool gpu_info_enabled = show_gpu_info != "Off";
+				const bool gpu_info_shown = show_gpu_info == "On" or Gpu::shown < Gpu::count;
+				const bool lower_graph_shown = not Config::getB("cpu_single_graph");
+				const auto gpu_in_cpu_panel = [&](bool cpu_shown) {
+					return cpu_shown and Gpu::gpu_names.size() > 0 and (
+						(lower_graph_shown and Config::getS("cpu_graph_lower").starts_with("gpu-"))
+						or (lower_graph_shown and Config::getS("cpu_graph_lower") == "Auto" and gpu_info_enabled)
+						or Config::getS("cpu_graph_upper").starts_with("gpu-")
+						or (gpu_info_shown and gpu_info_enabled)
+					);
+				};
+				const bool collect_for_cpu = gpu_in_cpu_panel(v_contains(conf.boxes, "cpu"));
 
 				vector<unsigned int> gpu_panels = {};
 				for (auto& box : conf.boxes)
@@ -521,7 +528,10 @@ namespace Runner {
 						gpu_panels.push_back(box.back()-'0');
 
 				vector<Gpu::gpu_info> gpus;
-				if (gpu_in_cpu_panel or not gpu_panels.empty()) {
+				//? Sampling follows visible boxes, not the subset redrawn by this run.
+				Gpu::set_sampling_active(gpu_in_cpu_panel(Cpu::shown) or Gpu::shown != 0);
+				const bool gpu_active = collect_for_cpu or not gpu_panels.empty();
+				if (gpu_active) {
 					if (Global::debug) debug_timer("gpu", collect_begin);
 					gpus = Gpu::collect(conf.no_update);
 					if (Global::debug) debug_timer("gpu", collect_done);
