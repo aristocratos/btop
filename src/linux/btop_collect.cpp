@@ -47,6 +47,8 @@ tab-size = 4
 	#include <rocm_smi/rocm_smi.h>
 #endif
 
+#include "btop_npu.hpp"
+
 #if !(defined(STATIC_BUILD) && defined(__GLIBC__))
 	#include <pwd.h>
 #endif
@@ -317,6 +319,19 @@ namespace Gpu {
 		uint32_t device_count = 0;
 		vector<device_paths> devices;
 	}
+
+	//? AMD NPU (amdxdna). The accel driver exposes identity but no live counters,
+	//? so utilization/power/clock are read from the APU's amdgpu gpu_metrics table
+	//? (average_ipu_activity[8] & friends, gpu_metrics_v3_0).
+	namespace Axdna {
+		bool initialized = false;
+		bool init();
+		bool shutdown();
+		template <bool is_init> bool collect(gpu_info* gpus_slice);
+		uint32_t device_count = 0;
+		fs::path gpu_metrics; //? amdgpu card whose gpu_metrics reports IPU columns
+		string name = "NPU";
+	}
 }
 
 #endif // GPU_SUPPORT
@@ -403,6 +418,12 @@ namespace Shared {
 
 		if (shown_gpus.contains("intel")) {
 			Gpu::Intel::init();
+		}
+
+		//? After Intel: the Axdna slot sits at the end of gpu_names, so every
+		//? backend's device_count must be final before it resizes.
+		if (shown_gpus.contains("amd")) {
+			Gpu::Axdna::init(); //? self-skips without an amdxdna accel node and IPU metrics
 		}
 
 		if (not Gpu::gpu_names.empty()) {
@@ -2211,6 +2232,158 @@ namespace Gpu {
 		template bool collect<1>(gpu_info*);
 	}
 
+	namespace Axdna {
+		//? Match /sys/class/accel/accelN (digits after "accel"), skipping renderD* etc.
+		static bool is_accel_node(const string& fname) {
+			if (not fname.starts_with("accel") or fname.size() <= 5) return false;
+			return std::ranges::all_of(fname.begin() + 5, fname.end(),
+				[](char c) { return c >= '0' and c <= '9'; });
+		}
+
+		static string trim_trailing(const string& s) {
+			string out = s;
+			while (not out.empty() and (out.back() == '\n' or out.back() == ' ' or out.back() == '\r')) out.pop_back();
+			return out;
+		}
+
+		bool init() {
+			if (initialized) return false;
+
+			//? An amdxdna accel node identifies an AMD NPU on the system.
+			bool npu_seen = false;
+			std::error_code ec;
+			const fs::path accel_root("/sys/class/accel");
+			if (not fs::is_directory(accel_root, ec)) {
+				Logger::debug("Axdna: /sys/class/accel not present");
+				return false;
+			}
+			for (const auto& entry : fs::directory_iterator(accel_root, ec)) {
+				if (not is_accel_node(entry.path().filename().string())) continue;
+				const auto device_link = entry.path() / "device";
+				if (trim_trailing(readfile(device_link / "vendor", "")) != "0x1022") continue;
+				const auto driver_link = fs::read_symlink(device_link / "driver", ec);
+				if (ec or driver_link.filename().string() != "amdxdna") continue;
+				npu_seen = true;
+				const auto vbnv = trim_trailing(readfile(device_link / "vbnv", ""));
+				if (not vbnv.empty()) name = vbnv;
+				break;
+			}
+			if (not npu_seen) {
+				Logger::debug("Axdna: no amdxdna accel node found");
+				return false;
+			}
+
+			//? The NPU and the graphics engine are separate PCI functions, so correlate by
+			//? capability, not topology: the first amdgpu card whose gpu_metrics table
+			//? reports IPU activity columns is the APU that owns the NPU (a discrete GPU
+			//? also ships gpu_metrics, but with the IPU columns marked unsupported).
+			const fs::path drm_root("/sys/class/drm");
+			if (not fs::is_directory(drm_root, ec)) {
+				Logger::debug("Axdna: /sys/class/drm not present");
+				return false;
+			}
+			for (const auto& entry : fs::directory_iterator(drm_root, ec)) {
+				if (not Asysfs::is_card_node(entry.path().filename().string())) continue;
+				const auto metrics_path = entry.path() / "device" / "gpu_metrics";
+				if (btop_npu::parse_file(metrics_path.string()).has_busy) {
+					gpu_metrics = metrics_path;
+					break;
+				}
+			}
+			if (gpu_metrics.empty()) {
+				Logger::warning("Axdna: no amdgpu card reporting NPU gpu_metrics found");
+				return false;
+			}
+
+			device_count = 1;
+			gpus.resize(gpus.size() + device_count);
+			gpu_names.resize(Nvml::device_count + Rsmi::device_count + Asysfs::device_count + Intel::device_count + device_count);
+			gpu_names[Nvml::device_count + Rsmi::device_count + Asysfs::device_count + Intel::device_count] = name;
+
+			initialized = true;
+			collect<1>(gpus.data() + Nvml::device_count + Rsmi::device_count + Asysfs::device_count + Intel::device_count);
+			return true;
+		}
+
+		bool shutdown() {
+			if (not initialized) return false;
+			gpu_metrics.clear();
+			device_count = 0;
+			initialized = false;
+			return true;
+		}
+
+		template <bool is_init> bool collect(gpu_info* gpus_slice) {
+			if (not initialized) return false;
+			gpu_info& gpu = gpus_slice[0];
+
+			const auto m = btop_npu::parse_file(gpu_metrics.string());
+			if (not m.valid) { //? blob vanished or layout changed: stay quiet rather than draw garbage
+				if constexpr (is_init) {
+					//? gpu_info defaults every capability to true; with an empty
+					//? gpu-totals deque the draw path would call .back() on it.
+					gpu.supported_functions = {
+						.gpu_utilization = false,
+						.mem_utilization = false,
+						.gpu_clock = false,
+						.mem_clock = false,
+						.pwr_usage = false,
+						.pwr_state = false,
+						.temp_info = false,
+						.mem_total = false,
+						.mem_used = false,
+						.pcie_txrx = false,
+						.encoder_utilization = false,
+						.decoder_utilization = false,
+					};
+				}
+				return false;
+			}
+
+			if constexpr (is_init) {
+				gpu.supported_functions = {
+					.gpu_utilization = m.has_busy,
+					.mem_utilization = false,
+					.gpu_clock = m.has_clock,
+					.mem_clock = false,
+					.pwr_usage = m.has_power,
+					.pwr_state = false,
+					.temp_info = false,
+					.mem_total = false,
+					.mem_used = false,
+					.pcie_txrx = false,
+					.encoder_utilization = false,
+					.decoder_utilization = false,
+				};
+				gpu.pwr_max_usage = 0; //? start at zero, observed peak sets the scale (like Asysfs)
+			}
+
+			if (m.has_busy) {
+				gpu.gpu_percent.at("gpu-totals").push_back(std::clamp((long long)m.busy, 0LL, 100LL));
+			}
+			if (m.has_power) {
+				gpu.pwr_usage = m.power_mw; //? gpu_metrics reports mW directly
+				gpu.pwr_max_usage = std::max(gpu.pwr_max_usage, gpu.pwr_usage);
+				//? Always push while the pwr_usage flag is set: the draw path calls
+				//? .back() on this deque unguarded, and an idle NPU (0 mW) would
+				//? otherwise leave it empty (Asysfs only survives because real GPUs
+				//? never report 0 power).
+				const long long pct = gpu.pwr_max_usage > 0
+					? std::clamp((long long)std::round((double)gpu.pwr_usage * 100.0 / (double)gpu.pwr_max_usage), 0LL, 100LL)
+					: 0LL;
+				gpu.gpu_percent.at("gpu-pwr-totals").push_back(pct);
+			}
+			if (m.has_clock) {
+				gpu.gpu_clock_speed = (unsigned int)m.clock_mhz;
+			}
+			return true;
+		}
+
+		//? Explicit template instantiations referenced from Shared::init and Gpu::collect.
+		template bool collect<0>(gpu_info*);
+		template bool collect<1>(gpu_info*);
+	}
+
 	//? Collect data from GPU-specific libraries
 	auto collect(bool no_update) -> vector<gpu_info>& {
 		if (Runner::stopping or (no_update and not gpus.empty())) return gpus;
@@ -2222,6 +2395,7 @@ namespace Gpu {
 		Rsmi::collect<0>(gpus.data() + Nvml::device_count); // size = Rsmi::device_count
 		Asysfs::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count); // size = Asysfs::device_count
 		Intel::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count + Asysfs::device_count); // size = Intel::device_count
+		Axdna::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count + Asysfs::device_count + Intel::device_count); // size = Axdna::device_count
 
 		//* Calculate average usage
 		long long avg = 0;
