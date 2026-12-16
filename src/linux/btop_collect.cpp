@@ -491,6 +491,8 @@ namespace Cpu {
 
 	bool get_sensors() {
 		bool got_cpu = false, got_coretemp = false;
+		//? Sensors whose value could not be read at discovery, e.g. a powered-down chip returning ENODATA
+		vector<string> unreadable;
 		vector<fs::path> search_paths;
 		try {
 			//? Setup up paths to search for sensors
@@ -551,10 +553,12 @@ namespace Cpu {
 						const string basepath = file_path.erase(file_path.find(file_suffix), file_suffix.length());
 						const string label = readfile(fs::path(basepath + "label"), "temp" + to_string(file_id));
 						const string sensor_name = pname + "/" + label;
-						const int64_t temp = stol(readfile(fs::path(basepath + "input"), "0")) / 1000;
+						const string raw = readfile(fs::path(basepath + "input"), "");
+						const int64_t temp = raw.empty() ? 0 : stol(raw) / 1000;
 						const int64_t crit = stol(readfile(fs::path(basepath + "crit"), "95000")) / 1000;
 
 						found_sensors[sensor_name] = Sensor { fs::path(basepath + "input"), temp, crit };
+						if (raw.empty()) unreadable.push_back(sensor_name);
 
 						if (not got_cpu and (label.starts_with("Package id") or label.starts_with("Tdie") or label.starts_with("SoC Temperature"))) {
 							got_cpu = true;
@@ -575,7 +579,8 @@ namespace Cpu {
 					if (not fs::exists(basepath / "temp")) continue;
 					const string label = readfile(basepath / "type", "temp" + to_string(i));
 					const string sensor_name = "thermal" + to_string(i) + "/" + label;
-					const int64_t temp = stol(readfile(basepath / "temp", "0")) / 1000;
+					const string raw = readfile(basepath / "temp", "");
+					const int64_t temp = raw.empty() ? 0 : stol(raw) / 1000;
 
 					int64_t high = 0;
 					int64_t crit = 0;
@@ -589,6 +594,7 @@ namespace Cpu {
 					if (crit < 1) crit = 95;
 
 					found_sensors[sensor_name] = Sensor { basepath / "temp", temp, crit };
+					if (raw.empty()) unreadable.push_back(sensor_name);
 				}
 			}
 
@@ -607,10 +613,15 @@ namespace Cpu {
 
 		if (cpu_sensor.empty() and not found_sensors.empty()) {
 			for (const auto& [name, sensor] : found_sensors) {
+				if (v_contains(unreadable, name)) continue;
 				if (str_to_lower(name).contains("cpu") or str_to_lower(name).contains("k10temp")) {
 					cpu_sensor = name;
 					break;
 				}
+			}
+			//? Any sensor that answered at discovery, before one that would show a constant 0
+			for (const auto& [name, sensor] : found_sensors) {
+				if (cpu_sensor.empty() and not v_contains(unreadable, name)) cpu_sensor = name;
 			}
 			if (cpu_sensor.empty()) {
 				cpu_sensor = found_sensors.begin()->first;
