@@ -317,6 +317,19 @@ namespace Gpu {
 		uint32_t device_count = 0;
 		vector<device_paths> devices;
 	}
+
+	//? Apple AGX GPU (drm/asahi, "aurora" kernel). Reads utilisation from the driver's agx_stats and
+	//? gpu_memory sysfs files; on G17 the driver reports power, temperature and frequency as
+	//? "unsupported", so only utilisation and memory are exported.
+	namespace Agx {
+		bool initialized = false;
+		bool init();
+		template <bool is_init> bool collect(gpu_info* gpus_slice);
+		uint32_t device_count = 0;
+		vector<std::filesystem::path> devices;
+		vector<unsigned long long> last_busy_ns;
+		vector<uint64_t> last_sample_ns;
+	}
 }
 
 #endif // GPU_SUPPORT
@@ -403,6 +416,10 @@ namespace Shared {
 
 		if (shown_gpus.contains("intel")) {
 			Gpu::Intel::init();
+		}
+
+		if (shown_gpus.contains("apple")) {
+			Gpu::Agx::init();
 		}
 
 		if (not Gpu::gpu_names.empty()) {
@@ -2211,6 +2228,143 @@ namespace Gpu {
 		template bool collect<1>(gpu_info*);
 	}
 
+	namespace Agx {
+		//? readfile() joins lines without separators; the key/value parser needs the newlines.
+		static string slurp(const std::filesystem::path& path) {
+			std::ifstream file(path);
+			return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+		}
+
+		long long effective_vram_total(long long limit, long long system_ram) {
+			return (limit > 0 ? limit : system_ram);
+		}
+
+		long long vram_used_percent(long long used, long long total) {
+			if (total <= 0) return 0;
+			return std::clamp((long long)std::round((double)used * 100.0 / (double)total), 0LL, 100LL);
+		}
+
+		std::optional<long long> busy_ns_utilisation(unsigned long long busy_ns,
+												   unsigned long long prev_busy_ns,
+												   unsigned long long prev_time_ns,
+												   unsigned long long now_ns) {
+			if (prev_time_ns == 0 or busy_ns < prev_busy_ns or now_ns <= prev_time_ns) return std::nullopt;
+			return std::clamp((long long)((busy_ns - prev_busy_ns) * 100 / (now_ns - prev_time_ns)), 0LL, 100LL);
+		}
+
+		//? Total unified memory for a gpu_memory "limit" of 0; 0 when /proc/meminfo is unreadable.
+		static long long system_ram() {
+			static const long long ram = [] {
+				try { return (long long)Mem::get_totalMem(); }
+				catch (const std::exception&) { return 0LL; }
+			}();
+			return ram;
+		}
+
+		//? Value of "<key> <integer>" in a sysfs key/value dump; nullopt for a missing key or a
+		//? non-numeric value such as "unsupported".
+		static std::optional<long long> value_of(const string& text, const string& key) {
+			const string needle = key + ' ';
+			for (size_t pos = text.find(needle); pos != string::npos; pos = text.find(needle, pos + 1)) {
+				if (pos != 0 and text[pos - 1] != '\n') continue;
+				try {
+					return std::stoll(text.substr(pos + needle.size()));
+				} catch (const std::exception&) {
+					return std::nullopt;
+				}
+			}
+			return std::nullopt;
+		}
+
+		bool init() {
+			if (initialized) return false;
+			devices.clear();
+
+			std::error_code ec;
+			for (const auto& entry : std::filesystem::directory_iterator("/sys/class/drm", ec)) {
+				if (not Asysfs::is_card_node(entry.path().filename().string())) continue;
+				const auto device = entry.path() / "device";
+				if (std::filesystem::exists(device / "agx_stats")) devices.push_back(device);
+			}
+			device_count = (uint32_t)devices.size();
+			if (device_count == 0) {
+				Logger::debug("apple agx: no agx_stats found in /sys/class/drm");
+				return false;
+			}
+			last_busy_ns.assign(device_count, 0);
+			last_sample_ns.assign(device_count, 0);
+
+			const size_t offset = Nvml::device_count + Rsmi::device_count + Asysfs::device_count + Intel::device_count;
+			gpus.resize(gpus.size() + device_count);
+			gpu_names.resize(offset + device_count);
+			for (uint32_t i = 0; i < device_count; ++i) {
+				//? uevent carries e.g. "OF_COMPATIBLE_0=apple,agx-g17s".
+				string name = "Apple GPU";
+				const string uevent = slurp(devices[i] / "uevent");
+				if (const auto pos = uevent.find("OF_COMPATIBLE_0=apple,"); pos != string::npos) {
+					name += " (" + uevent.substr(pos + 22, uevent.find('\n', pos) - pos - 22) + ")";
+				}
+				gpu_names[offset + i] = name;
+			}
+
+			initialized = true;
+			Logger::info("Using drm/asahi agx_stats for {} Apple GPU(s)", device_count);
+			Agx::collect<1>(gpus.data() + offset);
+			return true;
+		}
+
+		template <bool is_init> bool collect(gpu_info* gpus_slice) {
+			if (not initialized) return false;
+
+			for (uint32_t i = 0; i < device_count; ++i) {
+				gpu_info& gpu = gpus_slice[i];
+				const auto& dev = devices[i];
+
+				if constexpr (is_init) {
+					gpu.supported_functions = {
+						.gpu_utilization = true,
+						.mem_utilization = false,
+						.gpu_clock = false,
+						.mem_clock = false,
+						.pwr_usage = false,
+						.pwr_state = false,
+						.temp_info = false,
+						.mem_total = true,
+						.mem_used = true,
+						.pcie_txrx = false,
+						.encoder_utilization = false,
+						.decoder_utilization = false,
+					};
+					gpu.pwr_max_usage = 0;
+				}
+
+				//? Utilisation is "unsupported" while the firmware has no fresh sample (stale/idle-off).
+				const string stats = slurp(dev / "agx_stats");
+				auto util = value_of(stats, "util_device_percent");
+				if (not util) {
+					//? The legacy ABI has no util_device_percent, only the cumulative busy_ns
+					//? counter; derive utilisation from its delta over monotonic time.
+					if (const auto busy_ns = value_of(stats, "busy_ns")) {
+						const uint64_t now_ns = uptime_micros() * 1000;
+						util = busy_ns_utilisation(*busy_ns, last_busy_ns[i], last_sample_ns[i], now_ns);
+						last_busy_ns[i] = *busy_ns;
+						last_sample_ns[i] = now_ns;
+					}
+				}
+				gpu.gpu_percent.at("gpu-totals").push_back(std::clamp(util.value_or(0), 0LL, 100LL));
+
+				const string memory = slurp(dev / "gpu_memory");
+				gpu.mem_used = value_of(memory, "user_resident").value_or(0) + value_of(memory, "kernel_resident").value_or(0);
+				gpu.mem_total = effective_vram_total(value_of(memory, "limit").value_or(0), system_ram());
+				gpu.gpu_percent.at("gpu-vram-totals").push_back(vram_used_percent(gpu.mem_used, gpu.mem_total));
+			}
+			return true;
+		}
+
+		template bool collect<0>(gpu_info*);
+		template bool collect<1>(gpu_info*);
+	}
+
 	//? Collect data from GPU-specific libraries
 	auto collect(bool no_update) -> vector<gpu_info>& {
 		if (Runner::stopping or (no_update and not gpus.empty())) return gpus;
@@ -2222,6 +2376,7 @@ namespace Gpu {
 		Rsmi::collect<0>(gpus.data() + Nvml::device_count); // size = Rsmi::device_count
 		Asysfs::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count); // size = Asysfs::device_count
 		Intel::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count + Asysfs::device_count); // size = Intel::device_count
+		Agx::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count + Asysfs::device_count + Intel::device_count); // size = Agx::device_count
 
 		//* Calculate average usage
 		long long avg = 0;
