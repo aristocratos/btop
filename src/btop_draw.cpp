@@ -1609,6 +1609,7 @@ namespace Proc {
 	bool is_last_process_in_list = false;
 	int selected_pid = 0, selected_depth = 0;
 	int scroll_pos;
+	int detailed_height = 8, detailed_cmd_offset = 0, detailed_cmd_lines = 0, detailed_cmd_visible = 3;
 	string selected_name;
 	std::unordered_map<size_t, Draw::Graph> p_graphs;
 	std::unordered_map<size_t, bool> p_wide_cmd;
@@ -1624,12 +1625,26 @@ namespace Proc {
 
 	string box;
 
+	//* Detailed box height: grows to fit the wrapped command, capped so the list keeps at least half the box
+	int calc_detailed_height() {
+		const int dgraph_w = max(width / 3, width - 121);
+		const int cmd_width = max(1, width - dgraph_w - 1 - 5);
+		const int cmd_len = (int)ulen(replace_ascii_control(detailed.entry.cmd), true);
+		const int needed = max(1, (cmd_len + cmd_width - 1) / cmd_width);
+		const int max_detail = max(8, height - max(10, height / 2));
+		detailed_height = clamp(5 + needed, 8, max_detail);
+		detailed_cmd_lines = needed;
+		detailed_cmd_visible = min(needed, max(1, detailed_height - 5));
+		detailed_cmd_offset = clamp(detailed_cmd_offset, 0, max(0, needed - detailed_cmd_visible));
+		return detailed_height;
+	}
+
 	int selection(const std::string_view cmd_key) {
 		auto start = Config::getI("proc_start");
 		auto selected = Config::getI("proc_selected");
 		auto last_selected = Config::getI("proc_last_selected");
 		bool changed = false;
-		int select_max = (Config::getB("show_detailed") ? (Config::getB("proc_banner_shown") ? Proc::select_max - 9 : Proc::select_max - 8) :
+		int select_max = (Config::getB("show_detailed") ? max(1, Proc::select_max - detailed_height - (Config::getB("proc_banner_shown") ? 1 : 0)) :
 																(Config::getB("proc_banner_shown") ? Proc::select_max - 1 : Proc::select_max));
 
 		// Return the selection from the detailed view to the followed process before moving the selection
@@ -1725,9 +1740,10 @@ namespace Proc {
 		Config::set("proc_banner_shown", proc_banner_shown);
 		start = Config::getI("proc_start");
 		selected = Config::getI("proc_selected");
-		const int y = show_detailed ? Proc::y + 8 : Proc::y;
-		const int height = show_detailed ? Proc::height - 8 : Proc::height;
-		int select_max = show_detailed ? (proc_banner_shown ? Proc::select_max - 9 : Proc::select_max - 8) :
+		const int detail_height = show_detailed ? calc_detailed_height() : 8;
+		const int y = show_detailed ? Proc::y + detail_height : Proc::y;
+		const int height = show_detailed ? Proc::height - detail_height : Proc::height;
+		int select_max = show_detailed ? max(1, Proc::select_max - detail_height - (proc_banner_shown ? 1 : 0)) :
 												(proc_banner_shown ? Proc::select_max - 1 : Proc::select_max);
 		auto totalMem = Mem::get_totalMem();
 		int numpids = Proc::numpids;
@@ -1838,7 +1854,7 @@ namespace Proc {
 					+ title_left + Fx::b + Theme::c("title") + uresize(detailed.entry.name, dgraph_width - pid_str.size() - 7, true) + Fx::ub + title_right;
 
 				out += Mv::to(d_y, d_x - 1) + Theme::c("proc_box") + Symbols::div_up + Mv::to(y, d_x - 1) + Symbols::div_down + Theme::c("div_line");
-				for (const int& i : iota(1, 8)) out += Mv::to(d_y + i, d_x - 1) + Symbols::v_line;
+				for (const int& i : iota(1, detail_height)) out += Mv::to(d_y + i, d_x - 1) + Symbols::v_line;
 
 				const string t_color = (not alive or selected > 0 ? Theme::c("inactive_fg") : Theme::c("title"));
 				const string hi_color = (not alive or selected > 0 ? t_color : Theme::c("hi_fg"));
@@ -1881,18 +1897,6 @@ namespace Proc {
 				if (item_fit >= 7) out += cjust("Threads:", item_width);
 				if (item_fit >= 8) out += cjust("Nice:", item_width);
 
-
-				//? Command line
-				for (int i = 0; const auto& l : {'C', 'M', 'D'})
-				out += Mv::to(d_y + 5 + i++, d_x + 1) + l;
-
-				out += Theme::c("main_fg") + Fx::ub;
-				const auto san_cmd = replace_ascii_control(detailed.entry.cmd);
-				const int cmd_size = ulen(san_cmd, true);
-				for (int num_lines = min(3, (int)ceil((double)cmd_size / (d_width - 5))), i = 0; i < num_lines; i++) {
-					out += Mv::to(d_y + 5 + (num_lines == 1 ? 1 : i), d_x + 3)
-						+ cjust(luresize(san_cmd, cmd_size - (d_width - 5) * i, true), d_width - 5, true, true);
-				}
 
 			}
 
@@ -2031,6 +2035,36 @@ namespace Proc {
 				+ Theme::c("inactive_fg") + Fx::ub + graph_bg * (d_width / 3) + Mv::l(d_width / 3)
 				+ Theme::c("proc_misc") + detailed_mem_graph(detailed.mem_bytes, (redraw or data_same or not alive)) + ' '
 				+ Theme::c("title") + Fx::b + detailed.memory;
+
+			//? Command line (every frame, so it shows even if filled after the last redraw)
+			const auto san_cmd = replace_ascii_control(detailed.entry.cmd);
+			const int cmd_size = (int)ulen(san_cmd, true);
+			const int cmd_width = max(1, d_width - 5);
+			const int total_lines = max(1, (cmd_size + cmd_width - 1) / cmd_width);
+			const int visible_lines = min(total_lines, max(1, detail_height - 5));
+			detailed_cmd_lines = total_lines;
+			detailed_cmd_visible = visible_lines;
+			detailed_cmd_offset = clamp(detailed_cmd_offset, 0, max(0, total_lines - visible_lines));
+			const int first_row = d_y + 5 + (visible_lines == 1 ? 1 : 0);
+			//* CMD letters at fixed rows; shifted down one row when scrolled so the up arrow hides no letter
+			const bool shifted = detailed_cmd_offset > 0 and detail_height >= 9;
+			if (not shifted) {
+				for (int i = 0; const auto& l : {'C', 'M', 'D'})
+					out += Mv::to(d_y + 5 + i++, d_x + 1) + l;
+			}
+			for (int i = 0; i < visible_lines; i++) {
+				const int line_idx = detailed_cmd_offset + i;
+				const int row_idx = first_row + i - d_y - 5;
+				string marker;
+				if (shifted and i == 0) marker = Symbols::up;
+				else if (i == visible_lines - 1 and detailed_cmd_offset + visible_lines < total_lines and row_idx >= 3 + (shifted ? 1 : 0)) marker = Symbols::down;
+				else if (shifted and row_idx >= 1 and row_idx <= 3) marker = string(1, "CMD"[row_idx - 1]);
+				else if (not shifted and row_idx >= 0 and row_idx < 3) marker = string(1, "CMD"[row_idx]);
+				else marker = " ";
+				out += Mv::to(first_row + i, d_x + 1) + Theme::c("title") + Fx::b + marker
+					+ Theme::c("main_fg") + Fx::ub + Mv::to(first_row + i, d_x + 3)
+					+ cjust(luresize(san_cmd, cmd_size - cmd_width * line_idx, true), cmd_width, true, true);
+			}
 		}
 
 		//? Check bounds of current selection and view
