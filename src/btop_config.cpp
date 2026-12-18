@@ -169,6 +169,9 @@ namespace Config {
 		{"cpu_bottom",			"#* Show cpu box at bottom of screen instead of top."},
 
 		{"show_uptime", 		"#* Shows the system uptime in the CPU box."},
+		#ifdef __linux__
+			{"show_psi", "#* Show CPU, memory and I/O pressure in the PCU box."},
+			#endif
 
 		{"show_cpu_watts",		"#* Shows the CPU package current power consumption in watts. Requires running `make setcap` or `make setuid` or running with sudo."},
 
@@ -336,6 +339,9 @@ namespace Config {
 		{"cpu_single_graph", false},
 		{"cpu_bottom", false},
 		{"show_uptime", true},
+		#ifdef __linux__ 
+			{"show_psi", false},
+		#endif
 		{"show_cpu_watts", true},
 		{"check_temp", true},
 		{"show_coretemp", true},

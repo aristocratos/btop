@@ -763,7 +763,7 @@ namespace Cpu {
 		}
 
 		//? Draw battery if enabled and present
-		if (Config::getB("show_battery") and has_battery) {
+			if (Config::getB("show_battery") and has_battery) {
 			static int old_percent{};   // defaults to = 0
 			static long old_seconds{};  // defaults to = 0
 			static float old_watts{};	// defaults to = 0
@@ -849,6 +849,30 @@ namespace Cpu {
 				draw_graphs(graphs_lower, graph_low_height, graph_low_width, graph_lo_field);
 			}
 
+
+			#ifdef __linux__ 
+			//display the  the linux pressure stall info
+			if (Config::getB("show_psi") and b_x - x >= 48 and graph_up_height >= 4){
+				const array<string, 3> periods = {"10s","60s","300s"};
+				auto pressure = [](double value) -> string {
+					if(value < 0)
+					return "--"; 
+
+					return fmt::format("{:.2f}%",value);
+
+				};
+
+				for (int i = 0; i < 3; i++) {
+					out += Mv::to(y + 2 + i , x + 2)
+					+ Theme::c("main_fg")
+					+ fmt::format("PSI {:>4} CPU {:>7} MEM {:>7} IO {:>7}",
+						periods[i], 
+						pressure(cpu.psi_cpu[i]),
+						pressure(cpu.psi_memory[i]),
+						pressure(cpu.psi_io[i])); 
+				}
+			}
+			#endif 
 			//? Uptime
 			if (Config::getB("show_uptime")) {
 				string upstr = sec_to_dhms(system_uptime());

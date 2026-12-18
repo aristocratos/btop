@@ -20,6 +20,7 @@ tab-size = 4
 #include <charconv>
 #include <cmath>
 #include <cstdlib>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <future>
@@ -1101,7 +1102,41 @@ namespace Cpu {
                std::views::join | std::ranges::to<std::vector<std::int32_t>>();
     }
 
-	auto collect(bool no_update) -> cpu_info& {
+	// Extract and validate the three PSI averages
+	bool parse_psi(const string& line, array<double, 3>& values) {
+		array<double, 3> averages{};
+
+		if (std::sscanf(line.c_str(), "some avg10=%lf avg60=%lf avg300=%lf",
+						&averages[0], &averages[1], &averages[2]) != 3)
+			return false;
+
+		// Check that pressure percentages are valid
+		for (double avg : averages) {
+			if (not std::isfinite(avg) or avg < 0 or avg > 100)
+				return false;
+		}
+
+		values = averages;
+		return true;
+	}
+
+	// Read pressure information for CPU, memory or I/O
+	static bool read_psi(const string& resource, array<double, 3>& values) {
+		ifstream file(Shared::procPath / "pressure" / resource);
+
+		if (not file)
+			return false;
+
+		string line;
+
+		if (not getline(file, line))
+			return false;
+
+		return parse_psi(line, values);
+	}
+
+	//btop calls this whenever it refreshes CPU info. It collects cpu freq, the system load avg, and cpu utilization info.
+	auto collect(bool no_update) -> cpu_info& { 
 		if (Runner::stopping or (no_update and not current_cpu.cpu_percent.at("total").empty())) return current_cpu;
 		auto& cpu = current_cpu;
 
@@ -1110,6 +1145,21 @@ namespace Cpu {
 
 		if (getloadavg(cpu.load_avg.data(), cpu.load_avg.size()) < 0) {
 			Logger::error("failed to get load averages");
+		
+		}
+
+
+		//collect pressure stats for each of the resources
+		// Collect pressure statistics when enabled
+		if (Config::getB("show_psi")) {
+			if (not read_psi("cpu", cpu.psi_cpu))
+				cpu.psi_cpu.fill(-1);
+
+			if (not read_psi("memory", cpu.psi_memory))
+				cpu.psi_memory.fill(-1);
+
+			if (not read_psi("io", cpu.psi_io))
+				cpu.psi_io.fill(-1);
 		}
 
 		ifstream cread;

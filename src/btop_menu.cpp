@@ -559,6 +559,20 @@ namespace Menu {
 				"Custom cpu model name in cpu percentage box.",
 				"",
 				"Empty string to disable."},
+
+
+
+
+
+			#ifdef __linux__
+				{"show_psi",
+					"Show Linux Pressure Stall Information.",
+					"",
+					"Displays CPU, memory and I/O pressure",
+					"averaged over 10, 60 and 300 seconds.",
+					"",
+					"True or False."},
+			#endif
 			{"show_uptime",
 				"Shows the system uptime in the CPU box.",
 				"",
