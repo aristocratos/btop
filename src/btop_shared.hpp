@@ -215,6 +215,10 @@ namespace Cpu {
 	extern tuple<int, float, long, string> current_bat;
 	extern std::optional<std::string> container_engine;
 
+	#ifdef __linux__
+    bool parse_psi(const string& line, array<double, 3>& values);
+	#endif
+	
 	struct cpu_info {
 		std::unordered_map<string, deque<long long>> cpu_percent = {
 			{"total", {}},
@@ -234,6 +238,14 @@ namespace Cpu {
 		long long temp_max = 0;
 		array<double, 3> load_avg;
 		float usage_watts = 0;
+		// my code. Linux Pressure stall info
+		#ifdef __linux__ 
+			array<double,3> psi_cpu{}; 
+			array<double, 3 > psi_memory{}; 
+			array<double, 3> psi_io{};
+
+		#endif 
+		//end of my code
 		std::optional<std::vector<std::int32_t>> active_cpus;
 	};
 
