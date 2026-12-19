@@ -39,6 +39,7 @@ tab-size = 4
 #include <netdb.h>
 #include <sys/statvfs.h>
 #include <unistd.h>
+#include <sys/sysinfo.h>
 
 #include <fmt/format.h>
 #include <fmt/std.h>
@@ -2317,17 +2318,11 @@ namespace Mem {
 	mem_info current_mem {};
 
 	uint64_t get_totalMem() {
-		ifstream meminfo(Shared::procPath / "meminfo");
-		int64_t totalMem = 0;
-		if (meminfo.good()) {
-			meminfo.ignore(SSmax, ':');
-			meminfo >> totalMem;
-			totalMem <<= 10;
-		}
-		if (not meminfo.good() or totalMem == 0)
-			throw std::runtime_error("Could not get total memory size from /proc/meminfo");
+		struct sysinfo info;
+		if (!::sysinfo(&info))
+			return info.totalram;
 
-		return totalMem;
+		throw std::runtime_error("Could not get total memory size with sysinfo");
 	}
 
 	auto collect(bool no_update) -> mem_info& {
@@ -3643,17 +3638,10 @@ namespace Proc {
 
 namespace Tools {
 	double system_uptime() {
-		string upstr;
-		ifstream pread(Shared::procPath / "uptime");
-		if (pread.good()) {
-			try {
-				getline(pread, upstr, ' ');
-				pread.close();
-				return stod(upstr);
-			}
-			catch (const std::invalid_argument&) {}
-			catch (const std::out_of_range&) {}
-		}
-        throw std::runtime_error(fmt::format("Failed to get uptime from {}", Shared::procPath / "uptime"));
+		struct sysinfo info;
+		if (!::sysinfo(&info))
+			return info.uptime;
+		
+		throw std::runtime_error("Failed to get uptime with sysinfo");
 	}
 }
