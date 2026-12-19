@@ -2549,6 +2549,19 @@ namespace Mem {
 									devname.resize(devname.size() - 1);
 									c++;
 								}
+								//? /dev/root is not always a symlink to the actual block device.
+								if (disks.at(mountpoint).stat.empty() && dev == "/dev/root") {
+									ifstream mountinfo(Shared::procPath / "self/mountinfo");
+									string mount_id, parent_id, device_id, root, mounted_at;
+									while (mountinfo >> mount_id >> parent_id >> device_id >> root >> mounted_at) {
+										mountinfo.ignore(SSmax, '\n');
+										if (convert_ascii_escapes(mounted_at) != mountpoint) continue;
+										const auto stat = fmt::format("/sys/dev/block/{}/stat", device_id);
+										if (fs::exists(stat, ec) and access(stat.c_str(), R_OK) == 0)
+											disks.at(mountpoint).stat = stat;
+										break;
+									}
+								}
 							}
 
 							//? If zfs_hide_datasets option was switched, refresh stat filepath
@@ -2648,6 +2661,9 @@ namespace Mem {
 					#else
 						if (not is_in(name, "/", "swap")) mem.disks_order.push_back(name);
 					#endif
+
+				//? Apply user-defined disk order from the "disks_order" config option
+				apply_disks_order(mem);
 
 				//? Get disks IO
 				int64_t sectors_read, sectors_write, io_ticks, io_ticks_temp;
