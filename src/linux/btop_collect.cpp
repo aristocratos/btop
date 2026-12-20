@@ -560,7 +560,7 @@ namespace Cpu {
 						found_sensors[sensor_name] = Sensor { fs::path(basepath + "input"), temp, crit };
 						if (raw.empty()) unreadable.push_back(sensor_name);
 
-						if (not got_cpu and (label.starts_with("Package id") or label.starts_with("Tdie") or label.starts_with("SoC Temperature"))) {
+						if (not got_cpu and (label.starts_with("Package id") or label.starts_with("Tdie") or label.starts_with("SoC Temperature") or label.starts_with("SoC Die Temperature"))) {
 							got_cpu = true;
 							cpu_sensor = sensor_name;
 						}
