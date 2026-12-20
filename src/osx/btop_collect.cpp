@@ -1443,7 +1443,7 @@ namespace Net {
 
 	//* RAII wrapper for getifaddrs
 	class getifaddr_wrapper {
-		struct ifaddrs *ifaddr;
+		struct ifaddrs *ifaddr = nullptr;
 
 	   public:
 		int status;
