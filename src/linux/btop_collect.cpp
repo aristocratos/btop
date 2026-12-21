@@ -686,7 +686,10 @@ namespace Cpu {
         			continue;
     			}
 
-    			double core_hz = stod(readfile(*it, "0.0")) / 1000;
+				//? Prefer the measured frequency, scaling_cur_freq may only be the last requested one on newer kernels.
+				//? cpuinfo_avg_freq is optional and can fail to read for idle cores, so fall back on each read.
+				double core_hz = stod(readfile(it->parent_path() / "cpuinfo_avg_freq", "0.0")) / 1000;
+				if (core_hz <= 0.0) core_hz = stod(readfile(*it, "0.0")) / 1000;
     			if (core_hz <= 0.0 and ++failed >= 2) {
         			it = Cpu::core_freq.erase(it);
     			} else {
