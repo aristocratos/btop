@@ -1309,6 +1309,21 @@ namespace Menu {
 		return (redraw ? Changed : retval);
 	}
 
+	//* Get index of the theme in <themes> matching the value of the color_theme config,
+	//* returns the size of the list if no match is found
+	static int themeIndex(const vector<string>& theme_list, const string& current_theme) {
+		const auto current_theme_path = fs::path(current_theme);
+		const auto it = std::ranges::find_if(theme_list, [&](const string& p) {
+			const auto p_path = fs::path(p);
+			//? Match against full path, filename, stem or legacy absolute path
+			return p == current_theme
+				or p_path.filename() == current_theme
+				or p_path.stem() == current_theme
+				or (current_theme_path.is_absolute() and current_theme_path.filename() == p_path.filename());
+		});
+		return (it != theme_list.end() ? (int)std::distance(theme_list.begin(), it) : (int)theme_list.size());
+	}
+
 static int optionsMenu(const string& key) {
  		enum Predispositions { isBool, isInt, isString, is2D, isBrowsable, isEditable};
 		static int y{};
@@ -1546,14 +1561,8 @@ static int optionsMenu(const string& key) {
 			else if (selPred.test(isBrowsable)) {
 				auto& optList = optionsList.at(option).get();
 				int i = -1;
-				if (option == "color_theme") {
-					const auto current_theme = Config::getS(option);
-					const auto it = std::ranges::find_if(optList, [&](const auto& p) {
-						return (p == current_theme or fs::path(p).filename().string() == current_theme);
-					});
-					if (it != optList.end()) i = std::distance(optList.begin(), it);
-					else i = optList.size();
-				}
+				if (option == "color_theme")
+					i = themeIndex(optList, Config::getS(option));
 				else {
 					i = v_index(optList, Config::getS(option));
 				}
@@ -1679,20 +1688,9 @@ static int optionsMenu(const string& key) {
 				if (c-1 == selected and selPred.test(isBrowsable)) {
 					const auto& optList = optionsList.at(option).get();
 					int idx = 0;
-					if (option == "color_theme") {
-						const auto current_theme = Config::getS(option);
-						const auto current_theme_path = fs::path(current_theme);
-						const auto it = std::ranges::find_if(optList, [&](const string& p) {
-							const auto p_path = fs::path(p);
-							//? Match against full path, filename, stem or legacy absolute path
-							return p == current_theme
-								or p_path.filename() == current_theme
-								or p_path.stem() == current_theme
-								or (current_theme_path.is_absolute() and current_theme_path.filename() == p_path.filename());
-						});
-						if (it != optList.end()) idx = std::distance(optList.begin(), it);
-						else idx = optList.size();
-					} else {
+					if (option == "color_theme")
+						idx = themeIndex(optList, Config::getS(option));
+					else {
 						idx = v_index(optList, value);
 					}
 					idx_str = " " + to_string(idx + 1) + '/' + to_string(optList.size());
