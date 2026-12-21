@@ -1017,22 +1017,34 @@ namespace Cpu {
 			}
 			string cluster_temp;
 			long long cluster_temp_value = 0;
+			const bool show_temp_graph = show_temps and (b_column_size > 1 or b_columns > 1) and not temp_graphs.empty();
 			if (show_temps) {
 				cluster_temp_value = safeVal(cpu.temp, 0).back();
 				const auto [temp, unit] = celsius_to(cluster_temp_value, temp_scale);
-				cluster_temp = " " + rjust(to_string(temp), 4) + unit;
+				cluster_temp = rjust(to_string(temp), 4) + unit;
 			}
 			auto draw_cluster_header = [&](const string_view label, const long long average, const bool show_stats = false) {
-				const auto average_text = rjust(to_string(average), 3);
-				const auto stats_width = show_stats ? (show_temps ? cluster_temp.size() + 1 : 0) + (show_watts ? cluster_watts.size() + 1 : 0) : 0;
-				const auto fixed_width = static_cast<int>(label.size() + 1 + average_text.size() + 1 + stats_width + Symbols::v_line.size());
+				const auto average_text = rjust(to_string(average), 4);
+				const auto stats_width = show_stats ? (show_temps ? (show_temp_graph ? 6 : 0) + 6 : 0) + (show_watts ? 6 : 0) : 0;
+				const auto fixed_width = static_cast<int>(label.size() + 1 + average_text.size() + stats_width + Symbols::v_line.size());
 				const auto meter_width = max(1, b_width - fixed_width);
 				out += Mv::to(b_y + cy + 1, b_x + 1) + Theme::c("main_fg") + Fx::b + string(label) + Fx::ub + " "
 					+ Draw::Meter{meter_width, "cpu"}(average)
-					+ Theme::g("cpu").at(clamp(average, 0ll, 100ll)) + average_text + Theme::c("main_fg") + '%'
-					+ (show_stats and show_temps ? Theme::g("temp").at(clamp(cluster_temp_value * 100 / safe_cpu_temp_max, 0ll, 100ll)) + cluster_temp + Theme::c("main_fg") : "")
-					+ (show_stats and show_watts ? Theme::g("cached").at(clamp(cluster_watts_value / max_observed_pwr * 100.0f, 0.0f, 100.0f)) + cluster_watts + Theme::c("main_fg") + 'W' : "")
-					+ Theme::c("div_line") + Symbols::v_line;
+					+ Theme::g("cpu").at(clamp(average, 0ll, 100ll)) + average_text + Theme::c("main_fg") + '%';
+				if (show_stats and show_temps) {
+					const auto temp_color = Theme::g("temp").at(clamp(cluster_temp_value * 100 / safe_cpu_temp_max, 0ll, 100ll));
+					if (show_temp_graph) {
+						out += ' ' + Theme::c("inactive_fg") + graph_bg * 5 + Mv::l(5) + temp_color
+							+ temp_graphs.at(0)(safeVal(cpu.temp, 0), data_same or redraw);
+					} else {
+						out += temp_color;
+					}
+					out += cluster_temp + Theme::c("main_fg");
+				}
+				if (show_stats and show_watts) {
+					out += Theme::g("cached").at(clamp(cluster_watts_value / max_observed_pwr * 100.0f, 0.0f, 100.0f))
+						+ cluster_watts + Theme::c("main_fg") + 'W';
+				}
 				cy++;
 			};
 			
