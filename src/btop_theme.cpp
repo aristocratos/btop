@@ -432,12 +432,15 @@ namespace Theme {
 		themes.push_back("TTY");
 
 		//? Priority: custom_theme_dir -> user_theme_dir -> theme_dir
+		//? Themes are added by filename, so a theme in a higher priority directory shadows
+		//? a theme with the same filename in a lower priority directory (same as in setTheme())
 		for (const auto& path : { custom_theme_dir, user_theme_dir, theme_dir } ) {
 			if (path.empty()) continue;
 			for (auto& file : fs::directory_iterator(path)) {
-				if (file.path().extension() == ".theme" and access(file.path().c_str(), R_OK) != -1 and not v_contains(themes, file.path().c_str())) {
+				if (file.path().extension() != ".theme" or access(file.path().c_str(), R_OK) == -1) continue;
+				const auto filename = file.path().filename().string();
+				if (std::ranges::none_of(themes, [&filename](const string& theme) { return fs::path(theme).filename().string() == filename; }))
 					themes.push_back(file.path().c_str());
-				}
 			}
 		}
 
