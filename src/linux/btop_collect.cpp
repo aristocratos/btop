@@ -3340,12 +3340,14 @@ namespace Proc {
 
 				auto& new_proc = *find_old;
 
-				//? Get program name, command and username
-				if (no_cache) {
-					pread.open(d.path() / "comm");
-					if (not pread.good()) continue;
-					getline(pread, new_proc.name);
-					pread.close();
+				//? Get program name, command and username, update if name has changed since exec() keeps the same pid
+				pread.open(d.path() / "comm");
+				if (not getline(pread, short_str)) continue;
+				pread.close();
+				if (no_cache or short_str != new_proc.name) {
+					new_proc.name = short_str;
+					new_proc.cmd.clear();
+					new_proc.short_cmd.clear();
 					//? Check for whitespace characters in name and set offset to get correct fields from stat file
 					new_proc.name_offset = rng::count(new_proc.name, ' ');
 
