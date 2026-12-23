@@ -36,6 +36,7 @@ tab-size = 4
 #include "btop_shared.hpp"
 #include "btop_theme.hpp"
 #include "btop_tools.hpp"
+#include "btop_i18n.hpp"
 
 using std::array;
 using std::clamp;
@@ -961,7 +962,7 @@ namespace Cpu {
 		if (cy < b_height - 1 and cc <= b_columns) {
 			cy = b_height - 2 - n_gpus_to_show;
 
-			string load_avg_pre = "Load avg:";
+			string load_avg_pre = I18n::tr("Load avg:");
 			string load_avg;
 
 			for (const auto& val : cpu.load_avg) {
@@ -1349,7 +1350,7 @@ namespace Mem {
 		string up = (graph_height >= 2 ? Mv::l(mem_width - 2) + Mv::u(graph_height - 1) : "");
 		bool big_mem = mem_width > 21;
 
-		out += Mv::to(y + 1, x + 2) + Theme::c("title") + Fx::b + "Total:" + rjust(floating_humanizer(totalMem), mem_width - 9) + Fx::ub + Theme::c("main_fg");
+		out += Mv::to(y + 1, x + 2) + Theme::c("title") + Fx::b + I18n::tr("Total:") + rjust(floating_humanizer(totalMem), mem_width - 9) + Fx::ub + Theme::c("main_fg");
 		vector<string> comb_names (mem_names.begin(), mem_names.end());
 		if (show_swap and has_swap and not swap_disk) comb_names.insert(comb_names.end(), swap_names.begin(), swap_names.end());
 		for (const auto& name : comb_names) {
@@ -1361,13 +1362,13 @@ namespace Mem {
 					if (graph_height > 0) out += Mv::to(y+1+cy, x+1+cx) + divider;
 					cy += 1;
 				}
-				out += Mv::to(y+1+cy, x+1+cx) + Theme::c("title") + Fx::b + "Swap:" + rjust(floating_humanizer(safeVal(mem.stats, "swap_total"s)), mem_width - 8)
+			out += Mv::to(y+1+cy, x+1+cx) + Theme::c("title") + Fx::b + I18n::tr("Swap:") + rjust(floating_humanizer(safeVal(mem.stats, "swap_total"s)), mem_width - 8)
 					+ Theme::c("main_fg") + Fx::ub;
 				cy += 1;
-				title = "Used";
+				title = I18n::tr("Used");
 			}
 			else if (name == "swap_free")
-				title = "Free";
+				title = I18n::tr("Free");
 
 			if (title.empty()) title = capitalize(name);
 			const string humanized = floating_humanizer(safeVal(mem.stats, name));
@@ -1982,17 +1983,17 @@ namespace Proc {
 			//? Labels for fields in list
 			if (not proc_tree)
 				out += Mv::to(y+1, x+1) + Theme::c("title") + Fx::b
-					+ rjust("Pid:", 8) + ' '
-					+ ljust("Program:", prog_size) + ' '
-					+ (cmd_size > 0 ? ljust("Command:", cmd_size) : "") + ' ';
+					+ rjust(I18n::tr("Pid:"), 8) + ' '
+					+ ljust(I18n::tr("Program:"), prog_size) + ' '
+					+ (cmd_size > 0 ? ljust(I18n::tr("Command:"), cmd_size) : "") + ' ';
 			else
 				out += Mv::to(y+1, x+1) + Theme::c("title") + Fx::b
-					+ ljust("Tree:", tree_size) + ' ';
+					+ ljust(I18n::tr("Tree:"), tree_size) + ' ';
 
-			out += (thread_size > 0 ? Mv::l(4) + "Threads: " : "")
-					+ ljust("User:", user_size) + ' '
-					+ rjust((mem_bytes ? "MemB" : "Mem%"), 5) + ' '
-					+ rjust("Cpu%", (show_graphs ? 10 : 5)) + Fx::ub;
+			out += (thread_size > 0 ? Mv::l(4) + I18n::tr("Threads: ") : "")
+					+ ljust(I18n::tr("User:"), user_size) + ' '
+					+ rjust((mem_bytes ? I18n::tr("MemB") : I18n::tr("Mem%")), 5) + ' '
+					+ rjust(I18n::tr("Cpu%"), (show_graphs ? 10 : 5)) + Fx::ub;
 		}
 		//* End of redraw block
 
@@ -2360,7 +2361,7 @@ namespace Draw {
 			b_x = x + width - b_width - 1;
 			b_y = y + ceil((double)(height - 2) / 2) - ceil((double)b_height / 2) + 1;
 
-			box = createBox(x, y, width, height, Theme::c("cpu_box"), true, (cpu_bottom ? "" : "cpu"), (cpu_bottom ? "cpu" : ""), 1);
+			box = createBox(x, y, width, height, Theme::c("cpu_box"), true, (cpu_bottom ? "" : I18n::tr("cpu")), (cpu_bottom ? I18n::tr("cpu") : ""), 1);
 
 			auto& custom = Config::getS("custom_cpu_name");
 			static const bool hasCpuHz = not Cpu::get_cpuHz().empty();
@@ -2484,7 +2485,7 @@ namespace Draw {
 				if (disks_width < 25) disk_meter += 14;
 			}
 
-			box = createBox(x, y, width, height, Theme::c("mem_box"), true, "mem", "", 2);
+			box = createBox(x, y, width, height, Theme::c("mem_box"), true, I18n::tr("mem"), "", 2);
 			box += Mv::to(y, (show_disks ? divider + 2 : x + width - 9)) + Theme::c("mem_box") + Symbols::title_left + (show_disks ? Fx::b : "")
 				+ Theme::c("hi_fg") + 'd' + Theme::c("title") + "isks" + Fx::ub + Theme::c("mem_box") + Symbols::title_right;
 			Input::mouse_mappings["d"] = {y, (show_disks ? divider + 3 : x + width - 8), 1, 5};
@@ -2521,12 +2522,12 @@ namespace Draw {
 			d_graph_height = round((double)(height - 2) / 2);
 			u_graph_height = height - 2 - d_graph_height;
 
-			box = createBox(x, y, width, height, Theme::c("net_box"), true, "net", "", 3);
+			box = createBox(x, y, width, height, Theme::c("net_box"), true, I18n::tr("net"), "", 3);
 			auto swap_up_down = Config::getB("swap_upload_download");
 			if (swap_up_down)
-				box += createBox(b_x, b_y, b_width, b_height, "", false, "upload", "download");
+				box += createBox(b_x, b_y, b_width, b_height, "", false, I18n::tr("upload"), I18n::tr("download"));
 			else
-				box += createBox(b_x, b_y, b_width, b_height, "", false, "download", "upload");
+				box += createBox(b_x, b_y, b_width, b_height, "", false, I18n::tr("download"), I18n::tr("upload"));
 		}
 
 		//* Calculate and draw proc box outlines
@@ -2545,7 +2546,7 @@ namespace Draw {
 			y = (cpu_bottom and Cpu::shown) ? 1 : Cpu::height + 1;
 		#endif
 			select_max = height - 3;
-			box = createBox(x, y, width, height, Theme::c("proc_box"), true, "proc", "", 4);
+			box = createBox(x, y, width, height, Theme::c("proc_box"), true, I18n::tr("proc"), "", 4);
 		}
 	}
 }

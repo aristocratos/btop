@@ -1,8 +1,9 @@
 # Translating btop
 
 btop uses GNU gettext on Linux. English strings are used when a translation is
-missing. The current catalog covers the help screen and parts of the options
-screen; other interface text still needs to be marked and translated.
+missing. The current catalog covers the help screen, parts of the options screen, and
+selected main-panel labels. Other interface text still needs to be marked and
+translated.
 
 To add a language, copy `btop.pot` to `<language>.po`, set the `Language` header,
 and translate the `msgstr` entries. Use a language code such as `sv`, `de`, or
@@ -15,7 +16,7 @@ for static strings or `I18n::tr("...")` for strings translated at the call site:
 
 ```sh
 xgettext --language=C++ --from-code=UTF-8 --keyword=N_ --keyword=tr \
-  --output=locale/btop.pot src/btop_menu.cpp
+  --output=locale/btop.pot src/btop_menu.cpp src/btop_draw.cpp
 ```
 
 Keep internal identifiers, configuration keys, URLs, and formatting control

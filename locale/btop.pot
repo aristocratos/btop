@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 10:38+0100\n"
+"POT-Creation-Date: 2026-12-23 22:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1640,4 +1640,84 @@ msgstr ""
 
 #: src/btop_menu.cpp:1799
 msgid "Description:"
+msgstr ""
+
+#: src/btop_draw.cpp:965
+msgid "Load avg:"
+msgstr ""
+
+#: src/btop_draw.cpp:1353
+msgid "Total:"
+msgstr ""
+
+#: src/btop_draw.cpp:1365
+msgid "Swap:"
+msgstr ""
+
+#: src/btop_draw.cpp:1368
+msgid "Used"
+msgstr ""
+
+#: src/btop_draw.cpp:1371
+msgid "Free"
+msgstr ""
+
+#: src/btop_draw.cpp:1986
+msgid "Pid:"
+msgstr ""
+
+#: src/btop_draw.cpp:1987
+msgid "Program:"
+msgstr ""
+
+#: src/btop_draw.cpp:1988
+msgid "Command:"
+msgstr ""
+
+#: src/btop_draw.cpp:1991
+msgid "Tree:"
+msgstr ""
+
+#: src/btop_draw.cpp:1993
+msgid "Threads: "
+msgstr ""
+
+#: src/btop_draw.cpp:1994
+msgid "User:"
+msgstr ""
+
+#: src/btop_draw.cpp:1995
+msgid "MemB"
+msgstr ""
+
+#: src/btop_draw.cpp:1995
+msgid "Mem%"
+msgstr ""
+
+#: src/btop_draw.cpp:1996
+msgid "Cpu%"
+msgstr ""
+
+#: src/btop_draw.cpp:2364
+msgid "cpu"
+msgstr ""
+
+#: src/btop_draw.cpp:2488
+msgid "mem"
+msgstr ""
+
+#: src/btop_draw.cpp:2525
+msgid "net"
+msgstr ""
+
+#: src/btop_draw.cpp:2528 src/btop_draw.cpp:2530
+msgid "upload"
+msgstr ""
+
+#: src/btop_draw.cpp:2528 src/btop_draw.cpp:2530
+msgid "download"
+msgstr ""
+
+#: src/btop_draw.cpp:2549
+msgid "proc"
 msgstr ""
