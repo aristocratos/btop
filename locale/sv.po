@@ -1,0 +1,1600 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: btop\n"
+"PO-Revision-Date: 2026-12-23 10:40+0100\n"
+"Last-Translator: Unspecified\n"
+"Language-Team: Swedish\n"
+"Language: sv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "general"
+msgstr "allmänt"
+
+msgid "help"
+msgstr "hjälp"
+
+msgid "cpu"
+msgstr "cpu"
+
+msgid "gpu"
+msgstr "gpu"
+
+msgid "mem"
+msgstr "min"
+
+msgid "net"
+msgstr "nät"
+
+msgid "proc"
+msgstr "proc"
+
+msgid "Key:"
+msgstr "Tangent:"
+
+msgid "Description:"
+msgstr "Beskrivning:"
+
+msgid "Clicks buttons and selects in process list."
+msgstr "Klicka på knappar och välj i processlistan."
+
+msgid "Scrolls any scrollable list/text under cursor."
+msgstr "Rulla listan eller texten under pekaren."
+
+msgid "Toggles main menu."
+msgstr "Visa eller dölj huvudmenyn."
+
+msgid "Cycle view presets forwards."
+msgstr "Växla framåt mellan förinställda vyer."
+
+msgid "Cycle view presets backwards."
+msgstr "Växla bakåt mellan förinställda vyer."
+
+msgid "Toggle CPU box."
+msgstr "Visa eller dölj CPU-rutan."
+
+msgid "Toggle MEM box."
+msgstr "Visa eller dölj minnesrutan."
+
+msgid "Toggle NET box."
+msgstr "Visa eller dölj nätverksrutan."
+
+msgid "Toggle PROC box."
+msgstr "Visa eller dölj processrutan."
+
+msgid "Toggle GPU box."
+msgstr "Visa eller dölj GPU-rutan."
+
+msgid "Toggle disks view in MEM box."
+msgstr "Visa eller dölj diskar i minnesrutan."
+
+msgid "Shows options."
+msgstr "Visa inställningar."
+
+msgid "Shows this window."
+msgstr "Visa det här fönstret."
+
+msgid "Sleep program and put in background."
+msgstr "Pausa programmet och lägg det i bakgrunden."
+
+msgid "Reloads config file from disk."
+msgstr "Läs in konfigurationsfilen på nytt."
+
+msgid "Quits program."
+msgstr "Avsluta programmet."
+
+msgid "Add/Subtract 100ms to/from update timer."
+msgstr "Öka eller minska uppdateringsintervallet med 100 ms."
+
+msgid "Select in process list."
+msgstr "Välj i processlistan."
+
+msgid "Show detailed information for selected process."
+msgstr "Visa detaljer om den valda processen."
+
+msgid "Expand/collapse the selected process in tree view."
+msgstr "Fäll ut eller ihop den valda processen i trädvyn."
+
+msgid "Expand/collapse the selected process' children."
+msgstr "Fäll ut eller ihop underprocesserna."
+
+msgid "Jump 1 page in process list."
+msgstr "Hoppa en sida i processlistan."
+
+msgid "Jump to first or last page in process list."
+msgstr "Hoppa till första eller sista sidan i processlistan."
+
+msgid "Select previous/next sorting column."
+msgstr "Välj föregående eller nästa sorteringskolumn."
+
+msgid "Select previous/next network device."
+msgstr "Välj föregående eller nästa nätverksenhet."
+
+msgid "Toggle disks io mode with big graphs."
+msgstr "Växla diskläge med stora I/O-grafer."
+
+msgid "Toggle totals reset for current network device"
+msgstr "Växla nollställning av totaler för nätverksenheten."
+
+msgid "Toggle auto scaling for the network graphs."
+msgstr "Växla automatisk skalning av nätverksgraferna."
+
+msgid "Toggle synced scaling mode for network graphs."
+msgstr "Växla synkroniserad skalning av nätverksgraferna."
+
+msgid "To enter a process filter. Start with ! for regex."
+msgstr "Ange processfilter. Inled med ! för reguljära uttryck."
+
+msgid "Follow selected process."
+msgstr "Följ den valda processen."
+
+msgid "Pause process list."
+msgstr "Pausa processlistan."
+
+msgid "Clear any entered filter."
+msgstr "Rensa det angivna filtret."
+
+msgid "Toggle per-core cpu usage of processes."
+msgstr "Växla CPU-användning per kärna för processer."
+
+msgid "Reverse sorting order in processes box."
+msgstr "Vänd sorteringsordningen i processrutan."
+
+msgid "Toggle processes tree view."
+msgstr "Växla processernas trädvy."
+
+msgid "Collapse/expand all processes in tree view."
+msgstr "Fäll ihop eller ut alla processer i trädvyn."
+
+msgid "Toggles memory display mode in processes box."
+msgstr "Växla visningsläge för minne i processrutan."
+
+msgid "Terminate selected process with SIGTERM - 15."
+msgstr "Avsluta den valda processen med SIGTERM (15)."
+
+msgid "Kill selected process with SIGKILL - 9."
+msgstr "Döda den valda processen med SIGKILL (9)."
+
+msgid "Select or enter signal to send to process."
+msgstr "Välj eller ange en signal att skicka till processen."
+
+msgid "Select new nice value for selected process."
+msgstr "Välj ett nytt nice-värde för den valda processen."
+
+msgid "For bug reporting and project updates, visit:"
+msgstr "För felrapporter och projektnyheter, besök:"
+
+msgid "Color theme"
+msgstr "Färgtema"
+
+msgid "Update ms"
+msgstr "Uppdateringsintervall"
+
+msgid "Rounded corners"
+msgstr "Rundade hörn"
+
+msgid "Terminal sync"
+msgstr "Terminalsynkronisering"
+
+msgid "Graph symbol"
+msgstr "Grafsymbol"
+
+msgid "Shown boxes"
+msgstr "Visade rutor"
+
+msgid "Proc sorting"
+msgstr "Processortering"
+
+msgid "Proc tree"
+msgstr "Processträd"
+
+msgid "Set color theme."
+msgstr "Välj färgtema."
+
+msgid "Update time in milliseconds."
+msgstr "Uppdateringsintervall i millisekunder."
+
+msgid "Rounded corners on boxes."
+msgstr "Rundade hörn på rutorna."
+
+msgid "Processes sorting option."
+msgstr "Sorteringsalternativ för processer."
+
+msgid "Processes tree view."
+msgstr "Trädvy för processer."
+
+#. Machine translated; review technical terms and width.
+msgid "Choose from all theme files in (usually)"
+msgstr "Välj bland alla temafiler i (vanligtvis)"
+
+#. Machine translated; review technical terms and width.
+msgid "\"/usr/[local/]share/btop/themes\" and"
+msgstr "\"/usr/[local/]share/btop/themes\" och"
+
+msgid "\"~/.config/btop/themes\"."
+msgstr "\"~/.config/btop/themes\"."
+
+#. Machine translated; review technical terms and width.
+msgid "\"Default\" for builtin default theme."
+msgstr "\"Default\" för inbyggt standardtema."
+
+#. Machine translated; review technical terms and width.
+msgid "\"TTY\" for builtin 16-color theme."
+msgstr "\"TTY\" för inbyggt 16-färgstema."
+
+#. Machine translated; review technical terms and width.
+msgid "For theme updates see:"
+msgstr "För temauppdateringar se:"
+
+#. Machine translated; review technical terms and width.
+msgid "If the theme set background should be shown."
+msgstr "Visa temats bakgrund."
+
+#. Machine translated; review technical terms and width.
+msgid "Set to False if you want terminal background"
+msgstr "Välj False för genomskinlig terminal"
+
+#. Machine translated; review technical terms and width.
+msgid "transparency."
+msgstr "genomskinlighet."
+
+#. Machine translated; review technical terms and width.
+msgid "Sets if 24-bit truecolor should be used."
+msgstr "Anger om 24-bitars truecolor ska användas."
+
+#. Machine translated; review technical terms and width.
+msgid "Will convert 24-bit colors to 256 color"
+msgstr "Konverterar 24-bitars färger till 256 färger"
+
+#. Machine translated; review technical terms and width.
+msgid "(6x6x6 color cube) if False."
+msgstr "(6x6x6 färgkub) om False."
+
+#. Machine translated; review technical terms and width.
+msgid "Set to False if your terminal doesn't have"
+msgstr "Ställ in på False om din terminal inte har"
+
+#. Machine translated; review technical terms and width.
+msgid "truecolor support and can't convert to"
+msgstr "stöd för truecolor och inte kan växla till"
+
+#. Machine translated; review technical terms and width.
+msgid "256-color."
+msgstr "256 färger."
+
+#. Machine translated; review technical terms and width.
+msgid "TTY mode."
+msgstr "TTY-läge."
+
+#. Machine translated; review technical terms and width.
+msgid "Set to true to force tty mode regardless"
+msgstr "Välj True för att tvinga TTY-läge även"
+
+#. Machine translated; review technical terms and width.
+msgid "if a real tty has been detected or not."
+msgstr "om en riktig tty har upptäckts eller inte."
+
+#. Machine translated; review technical terms and width.
+msgid "Will force 16-color mode and TTY theme,"
+msgstr "Tvingar 16 färger och TTY-tema,"
+
+#. Machine translated; review technical terms and width.
+msgid "set all graph symbols to \"tty\" and swap"
+msgstr "sätter alla grafsymboler till \"tty\" och"
+
+#. Machine translated; review technical terms and width.
+msgid "out other non tty friendly symbols."
+msgstr "byter ut andra symboler som ej passar TTY."
+
+#. Machine translated; review technical terms and width.
+msgid "Enable vim keys."
+msgstr "Aktivera vim-tangenter."
+
+#. Machine translated; review technical terms and width.
+msgid "Set to True to enable \"h,j,k,l\" keys for"
+msgstr "Välj True för att använda \"h,j,k,l\""
+
+#. Machine translated; review technical terms and width.
+msgid "directional control in lists."
+msgstr "för att navigera i listor."
+
+#. Machine translated; review technical terms and width.
+msgid "Conflicting keys for"
+msgstr "Motstridiga tangenter för"
+
+#. Machine translated; review technical terms and width.
+msgid "h (help) and k (kill)"
+msgstr "h (hjälp) och k (döda)"
+
+#. Machine translated; review technical terms and width.
+msgid "is accessible while holding shift."
+msgstr "nås med Skift nedtryckt."
+
+#. Machine translated; review technical terms and width.
+msgid "Disable all mouse events."
+msgstr "Inaktivera alla mushändelser."
+
+#. Machine translated; review technical terms and width.
+msgid "Disable the presets."
+msgstr "Inaktivera förinställningarna."
+
+#. Machine translated; review technical terms and width.
+msgid "\"Off\" All presets are enabled."
+msgstr "\"Off\": alla förinställningar är aktiva."
+
+#. Machine translated; review technical terms and width.
+msgid "\"Default\" preset is disabled."
+msgstr "\"Default\": standardläget är inaktivt."
+
+#. Machine translated; review technical terms and width.
+msgid "\"Custom\" presets are disabled."
+msgstr "\"Custom\": egna lägen är inaktiva."
+
+#. Machine translated; review technical terms and width.
+msgid "\"All\" presets are disabled."
+msgstr "\"All\": alla förinställningar är inaktiva."
+
+#. Machine translated; review technical terms and width.
+msgid "Define presets for the layout of the boxes."
+msgstr "Ange förinställda rutlayouter."
+
+#. Machine translated; review technical terms and width.
+msgid "Preset 0 is always all boxes shown with"
+msgstr "Förinställning 0 visar alltid alla rutor"
+
+#. Machine translated; review technical terms and width.
+msgid "default settings."
+msgstr "standardinställningar."
+
+#. Machine translated; review technical terms and width.
+msgid "Max 9 presets."
+msgstr "Max 9 förinställningar."
+
+msgid "Format: \"box_name:P:G,box_name:P:G\""
+msgstr "Format: \"box_name:P:G,box_name:P:G\""
+
+#. Machine translated; review technical terms and width.
+msgid "P=(0 or 1) for alternate positions."
+msgstr "P=(0 eller 1) för alternativa positioner."
+
+#. Machine translated; review technical terms and width.
+msgid "G=graph symbol to use for box."
+msgstr "G=grafsymbol att använda för ruta."
+
+#. Machine translated; review technical terms and width.
+msgid "Use whitespace \" \" as separator between"
+msgstr "Använd blanksteg \" \" som avgränsare mellan"
+
+#. Machine translated; review technical terms and width.
+msgid "different presets."
+msgstr "olika förinställningar."
+
+#. Machine translated; review technical terms and width.
+msgid "Example:"
+msgstr "Exempel:"
+
+msgid "\"mem:0:tty,proc:1:default cpu:0:braille\""
+msgstr "\"mem:0:tty,proc:1:default cpu:0:braille\""
+
+#. Machine translated; review technical terms and width.
+msgid "Manually set which boxes to show."
+msgstr "Ställ in vilka rutor som ska visas manuellt."
+
+#. Machine translated; review technical terms and width.
+msgid "Available values are \"cpu mem net proc\"."
+msgstr "Tillgängliga värden är \"cpu mem net proc\"."
+
+#. Machine translated; review technical terms and width.
+msgid "Or \"gpu0\" through \"gpu5\" for GPU boxes."
+msgstr "Eller \"gpu0\" till \"gpu5\" för GPU-boxar."
+
+#. Machine translated; review technical terms and width.
+msgid "Separate values with whitespace."
+msgstr "Separera värden med blanksteg."
+
+#. Machine translated; review technical terms and width.
+msgid "Toggle between presets with key \"p\"."
+msgstr "Växla mellan förinställningar med knappen \"p\"."
+
+#. Machine translated; review technical terms and width.
+msgid "Recommended 2000 ms or above for better"
+msgstr "Rekommenderad 2000 ms eller högre för bättre"
+
+#. Machine translated; review technical terms and width.
+msgid "sample times for graphs."
+msgstr "provtider för grafer."
+
+#. Machine translated; review technical terms and width.
+msgid "Min value: 100 ms"
+msgstr "Minvärde: 100 ms"
+
+#. Machine translated; review technical terms and width.
+msgid "Max value: 86400000 ms = 24 hours."
+msgstr "Maxvärde: 86400000 ms = 24 timmar."
+
+#. Machine translated; review technical terms and width.
+msgid "True or False"
+msgstr "Sant eller falskt"
+
+#. Machine translated; review technical terms and width.
+msgid "Is always False if TTY mode is ON."
+msgstr "Är alltid False om TTY-läget är PÅ."
+
+#. Machine translated; review technical terms and width.
+msgid "Output synchronization."
+msgstr "Utgångssynkronisering."
+
+#. Machine translated; review technical terms and width.
+msgid "Use terminal synchronized output sequences"
+msgstr "Använd terminalsynkroniserade utgångssekvenser"
+
+#. Machine translated; review technical terms and width.
+msgid "to reduce flickering on supported terminals."
+msgstr "för att minska flimmer i terminalen."
+
+#. Machine translated; review technical terms and width.
+msgid "True or False."
+msgstr "Sant eller falskt."
+
+#. Machine translated; review technical terms and width.
+msgid "Default symbols to use for graph creation."
+msgstr "Standardsymboler för grafer."
+
+#. Machine translated; review technical terms and width.
+msgid "\"braille\", \"block\" or \"tty\"."
+msgstr "\"braille\", \"block\" eller \"tty\"."
+
+#. Machine translated; review technical terms and width.
+msgid "\"braille\" offers the highest resolution but"
+msgstr "\"braille\" ger högst upplösning, men"
+
+#. Machine translated; review technical terms and width.
+msgid "might not be included in all fonts."
+msgstr "kanske inte ingår i alla teckensnitt."
+
+#. Machine translated; review technical terms and width.
+msgid "\"block\" has half the resolution of braille"
+msgstr "\"block\" har halva upplösningen av punktskrift"
+
+#. Machine translated; review technical terms and width.
+msgid "but uses more common characters."
+msgstr "men använder vanligare tecken."
+
+#. Machine translated; review technical terms and width.
+msgid "\"tty\" uses only 3 different symbols but will"
+msgstr "\"tty\" använder bara tre symboler, men"
+
+#. Machine translated; review technical terms and width.
+msgid "work with most fonts."
+msgstr "fungerar med de flesta typsnitt."
+
+#. Machine translated; review technical terms and width.
+msgid "Note that \"tty\" only has half the horizontal"
+msgstr "\"tty\" har hälften så hög vågrät"
+
+#. Machine translated; review technical terms and width.
+msgid "resolution of the other two,"
+msgstr "upplösning av de andra två,"
+
+#. Machine translated; review technical terms and width.
+msgid "so will show a shorter historical view."
+msgstr "och visar därför kortare historik."
+
+#. Machine translated; review technical terms and width.
+msgid "Draw a clock at top of screen."
+msgstr "Rita en klocka längst upp på skärmen."
+
+#. Machine translated; review technical terms and width.
+msgid "(Only visible if cpu box is enabled!)"
+msgstr "(Syns bara om cpu-boxen är aktiverad!)"
+
+#. Machine translated; review technical terms and width.
+msgid "Formatting according to strftime, empty"
+msgstr "Formatering enligt strftime, tom"
+
+#. Machine translated; review technical terms and width.
+msgid "string to disable."
+msgstr "sträng för att inaktivera."
+
+#. Machine translated; review technical terms and width.
+msgid "Custom formatting options:"
+msgstr "Anpassade formateringsalternativ:"
+
+#. Machine translated; review technical terms and width.
+msgid "\"/host\" = hostname"
+msgstr "\"/host\" = värdnamn"
+
+#. Machine translated; review technical terms and width.
+msgid "\"/user\" = username"
+msgstr "\"/user\" = användarnamn"
+
+#. Machine translated; review technical terms and width.
+msgid "\"/uptime\" = system uptime"
+msgstr "\"/uptime\" = systemupptid"
+
+#. Machine translated; review technical terms and width.
+msgid "Examples of strftime formats:"
+msgstr "Exempel på strftime-format:"
+
+#. Machine translated; review technical terms and width.
+msgid "\"%X\" = locale HH:MM:SS"
+msgstr "\"%X\" = lokalt HH:MM:SS"
+
+#. Machine translated; review technical terms and width.
+msgid "\"%H\" = 24h hour, \"%I\" = 12h hour"
+msgstr "\"%H\" = 24h timme, \"%I\" = 12h timme"
+
+#. Machine translated; review technical terms and width.
+msgid "\"%M\" = minute, \"%S\" = second"
+msgstr "\"%M\" = minut, \"%S\" = sekund"
+
+#. Machine translated; review technical terms and width.
+msgid "\"%d\" = day, \"%m\" = month, \"%y\" = year"
+msgstr "\"%d\" = dag, \"%m\" = månad, \"%y\" = år"
+
+#. Machine translated; review technical terms and width.
+msgid "Use base 10 for bits and bytes sizes."
+msgstr "Använd bas 10 för bitar och bytestorlekar."
+
+#. Machine translated; review technical terms and width.
+msgid "Uses KB = 1000 instead of KiB = 1024,"
+msgstr "Använder KB = 1000 istället för KiB = 1024,"
+
+#. Machine translated; review technical terms and width.
+msgid "MB = 1000KB instead of MiB = 1024KiB,"
+msgstr "MB = 1000KB istället för MiB = 1024KiB,"
+
+#. Machine translated; review technical terms and width.
+msgid "and so on."
+msgstr "och så vidare."
+
+#. Machine translated; review technical terms and width.
+msgid "Update main ui when menus are showing."
+msgstr "Uppdatera huvudgränssnittet när menyer visas."
+
+#. Machine translated; review technical terms and width.
+msgid "Set this to false if the menus is flickering"
+msgstr "Ställ in detta på false om menyerna flimrar"
+
+#. Machine translated; review technical terms and width.
+msgid "too much for a comfortable experience."
+msgstr "för mycket för en bekväm upplevelse."
+
+#. Machine translated; review technical terms and width.
+msgid "Show battery stats."
+msgstr "Visa batteristatistik."
+
+#. Machine translated; review technical terms and width.
+msgid "Show battery stats in the top right corner"
+msgstr "Visa batteristatistik i det övre högra hörnet"
+
+#. Machine translated; review technical terms and width.
+msgid "if a battery is present."
+msgstr "om ett batteri finns."
+
+#. Machine translated; review technical terms and width.
+msgid "Select battery."
+msgstr "Välj batteri."
+
+#. Machine translated; review technical terms and width.
+msgid "Which battery to use if multiple are present."
+msgstr "Välj batteri när flera finns."
+
+#. Machine translated; review technical terms and width.
+msgid "Can be both batteries and UPS."
+msgstr "Kan vara både batterier och UPS."
+
+#. Machine translated; review technical terms and width.
+msgid "\"Auto\" for auto detection."
+msgstr "\"Auto\" för automatisk upptäckt."
+
+#. Machine translated; review technical terms and width.
+msgid "Show battery power."
+msgstr "Visa batteriets effekt."
+
+#. Machine translated; review technical terms and width.
+msgid "Show discharge power when discharging."
+msgstr "Visa urladdningseffekt."
+
+#. Machine translated; review technical terms and width.
+msgid "Show charging power when charging."
+msgstr "Visa laddningseffekt."
+
+#. Machine translated; review technical terms and width.
+msgid "Set loglevel for error.log"
+msgstr "Ställ in loggnivå för error.log"
+
+#. Machine translated; review technical terms and width.
+msgid "\"ERROR\", \"WARNING\", \"INFO\" and \"DEBUG\"."
+msgstr "\"ERROR\", \"WARNING\", \"INFO\", \"DEBUG\"."
+
+#. Machine translated; review technical terms and width.
+msgid "The level set includes all lower levels,"
+msgstr "Vald nivå inkluderar alla lägre nivåer,"
+
+#. Machine translated; review technical terms and width.
+msgid "i.e. \"DEBUG\" will show all logging info."
+msgstr "d.v.s. \"DEBUG\" visar all loggningsinformation."
+
+#. Machine translated; review technical terms and width.
+msgid "Save config on exit."
+msgstr "Spara konfiguration vid avslut."
+
+#. Machine translated; review technical terms and width.
+msgid "Automatically save current settings to"
+msgstr "Spara aktuella inställningar i"
+
+#. Machine translated; review technical terms and width.
+msgid "config file on exit."
+msgstr "konfigurationsfilen vid avslut."
+
+#. Machine translated; review technical terms and width.
+msgid "When this is toggled from True to False"
+msgstr "När värdet växlas från True till False"
+
+#. Machine translated; review technical terms and width.
+msgid "a save is immediately triggered."
+msgstr "en sparning utlöses omedelbart."
+
+#. Machine translated; review technical terms and width.
+msgid "This way a manual save can be done by"
+msgstr "Du kan spara manuellt genom att"
+
+#. Machine translated; review technical terms and width.
+msgid "toggling this setting on and off again."
+msgstr "växla värdet till och från igen."
+
+#. Machine translated; review technical terms and width.
+msgid "Cpu box location."
+msgstr "CPU-lådans placering."
+
+#. Machine translated; review technical terms and width.
+msgid "Show cpu box at bottom of screen instead"
+msgstr "Visa CPU-rutan längst ned i stället"
+
+#. Machine translated; review technical terms and width.
+msgid "of top."
+msgstr "för längst upp."
+
+#. Machine translated; review technical terms and width.
+msgid "Graph symbol to use for graphs in cpu box."
+msgstr "Grafsymbol att använda för grafer i cpu-rutan."
+
+#. Machine translated; review technical terms and width.
+msgid "\"default\", \"braille\", \"block\" or \"tty\"."
+msgstr "\"braille\", \"punktskrift\", \"block\" eller \"tty\"."
+
+#. Machine translated; review technical terms and width.
+msgid "\"default\" for the general default symbol."
+msgstr "\"default\" för den allmänna standardsymbolen."
+
+#. Machine translated; review technical terms and width.
+msgid "Cpu upper graph."
+msgstr "CPU övre graf."
+
+#. Machine translated; review technical terms and width.
+msgid "Sets the CPU/GPU stat shown in upper half of"
+msgstr "Välj CPU/GPU-värde för övre halvan av"
+
+#. Machine translated; review technical terms and width.
+msgid "the CPU graph."
+msgstr "CPU-grafen."
+
+msgid "CPU:"
+msgstr "CPU:"
+
+#. Machine translated; review technical terms and width.
+msgid "\"total\" = Total cpu usage. (Auto)"
+msgstr "\"total\" = total CPU-användning (Auto)."
+
+#. Machine translated; review technical terms and width.
+msgid "\"user\" = User mode cpu usage."
+msgstr "\"user\" = Användarläge CPU-användning."
+
+#. Machine translated; review technical terms and width.
+msgid "\"system\" = Kernel mode cpu usage."
+msgstr "\"system\" = CPU-användning i kärnläge."
+
+#. Machine translated; review technical terms and width.
+msgid "+ more depending on kernel."
+msgstr "+ mer beroende på kärnan."
+
+msgid "GPU:"
+msgstr "GPU:"
+
+#. Machine translated; review technical terms and width.
+msgid "\"gpu-totals\" = GPU usage split by device."
+msgstr "\"gpu-totals\" = GPU per enhet."
+
+#. Machine translated; review technical terms and width.
+msgid "\"gpu-vram-totals\" = VRAM usage split by GPU."
+msgstr "\"gpu-vram-totals\" = VRAM per GPU."
+
+#. Machine translated; review technical terms and width.
+msgid "\"gpu-pwr-totals\" = Power usage split by GPU."
+msgstr "\"gpu-pwr-totals\" = effekt per GPU."
+
+#. Machine translated; review technical terms and width.
+msgid "\"gpu-average\" = Avg usage of all GPUs."
+msgstr "\"gpu-average\" = GPU-medelvärde."
+
+#. Machine translated; review technical terms and width.
+msgid "\"gpu-vram-total\" = VRAM usage of all GPUs."
+msgstr "\"gpu-vram-total\" = totalt VRAM."
+
+#. Machine translated; review technical terms and width.
+msgid "\"gpu-pwr-total\" = Power usage of all GPUs."
+msgstr "\"gpu-pwr-total\" = total GPU-effekt."
+
+#. Machine translated; review technical terms and width.
+msgid "Not all stats are supported on all devices."
+msgstr "Inte all statistik stöds på alla enheter."
+
+#. Machine translated; review technical terms and width.
+msgid "Cpu lower graph."
+msgstr "Cpu lägre graf."
+
+#. Machine translated; review technical terms and width.
+msgid "Sets the CPU/GPU stat shown in lower half of"
+msgstr "Välj CPU/GPU-värde för nedre halvan av"
+
+#. Machine translated; review technical terms and width.
+msgid "\"total\" = Total cpu usage."
+msgstr "\"total\" = Total cpu-användning."
+
+#. Machine translated; review technical terms and width.
+msgid "\"gpu-totals\" = GPU usage split/device. (Auto)"
+msgstr "\"gpu-totals\" = per GPU (Auto)."
+
+#. Machine translated; review technical terms and width.
+msgid "Toggles orientation of the lower CPU graph."
+msgstr "Växlar orientering för den nedre CPU-grafen."
+
+#. Machine translated; review technical terms and width.
+msgid "Completely disable the lower CPU graph."
+msgstr "Inaktivera den nedre CPU-grafen helt."
+
+#. Machine translated; review technical terms and width.
+msgid "Shows only upper CPU graph and resizes it"
+msgstr "Visa endast den övre CPU-grafen och"
+
+#. Machine translated; review technical terms and width.
+msgid "to fit to box height."
+msgstr "anpassa den till rutans höjd."
+
+#. Machine translated; review technical terms and width.
+msgid "Show gpu info in cpu box."
+msgstr "Visa GPU-data i CPU-rutan."
+
+#. Machine translated; review technical terms and width.
+msgid "Toggles gpu stats in cpu box and the"
+msgstr "Växlar gpu-statistik i cpu-boxen och"
+
+#. Machine translated; review technical terms and width.
+msgid "gpu graph (if \"cpu_graph_lower\" is set to"
+msgstr "gpu-graf (om \"cpu_graph_lower\" är inställd på"
+
+msgid "\"Auto\")."
+msgstr "\"Auto\")."
+
+#. Machine translated; review technical terms and width.
+msgid "\"Auto\" to show when no gpu box is shown."
+msgstr "\"Auto\" för att visa när ingen gpu-ruta visas."
+
+#. Machine translated; review technical terms and width.
+msgid "\"On\" to always show."
+msgstr "\"On\" för att alltid visa."
+
+#. Machine translated; review technical terms and width.
+msgid "\"Off\" to never show."
+msgstr "\"Off\" för att aldrig visa."
+
+#. Machine translated; review technical terms and width.
+msgid "Enable cpu temperature reporting."
+msgstr "Visa CPU-temperatur."
+
+#. Machine translated; review technical terms and width.
+msgid "Cpu temperature sensor."
+msgstr "CPU temperatursensor."
+
+#. Machine translated; review technical terms and width.
+msgid "Select the sensor that corresponds to"
+msgstr "Välj den sensor som motsvarar"
+
+#. Machine translated; review technical terms and width.
+msgid "your cpu temperature."
+msgstr "din cpu temperatur."
+
+#. Machine translated; review technical terms and width.
+msgid "Set to \"Auto\" for auto detection."
+msgstr "Ställ in på \"Auto\" för automatisk detektering."
+
+#. Machine translated; review technical terms and width.
+msgid "Show temperatures for cpu cores."
+msgstr "Visa temperaturer för cpu-kärnor."
+
+#. Machine translated; review technical terms and width.
+msgid "Only works if check_temp is True and"
+msgstr "Fungerar bara om check_temp är True och"
+
+#. Machine translated; review technical terms and width.
+msgid "the system is reporting core temps."
+msgstr "systemet rapporterar kärntemperaturer."
+
+#. Machine translated; review technical terms and width.
+msgid "Custom mapping between core and coretemp."
+msgstr "Anpassad mappning mellan kärna och kärntemp."
+
+#. Machine translated; review technical terms and width.
+msgid "Can be needed on certain cpus to get correct"
+msgstr "Kan behövas för rätt kärntemperatur"
+
+#. Machine translated; review technical terms and width.
+msgid "temperature for correct core."
+msgstr "på vissa processorer."
+
+#. Machine translated; review technical terms and width.
+msgid "Use lm-sensors or similar to see which cores"
+msgstr "Använd lm-sensors för att se vilka"
+
+#. Machine translated; review technical terms and width.
+msgid "are reporting temperatures on your machine."
+msgstr "rapporterar temperaturer på din maskin."
+
+msgid "Format: \"X:Y\""
+msgstr "Format: \"X:Y\""
+
+#. Machine translated; review technical terms and width.
+msgid "X=core with wrong temp."
+msgstr "X=kärna med fel temp."
+
+#. Machine translated; review technical terms and width.
+msgid "Y=core with correct temp."
+msgstr "Y=kärna med rätt temp."
+
+#. Machine translated; review technical terms and width.
+msgid "Use space as separator between multiple"
+msgstr "Använd mellanslag som avgränsare mellan flera"
+
+#. Machine translated; review technical terms and width.
+msgid "entries."
+msgstr "poster."
+
+#. Machine translated; review technical terms and width.
+msgid "Example: \"4:0 5:1 6:3\""
+msgstr "Exempel: \"4:0 5:1 6:3\""
+
+#. Machine translated; review technical terms and width.
+msgid "Which temperature scale to use."
+msgstr "Vilken temperaturskala man ska använda."
+
+#. Machine translated; review technical terms and width.
+msgid "Celsius, default scale."
+msgstr "Celsius, standardskala."
+
+#. Machine translated; review technical terms and width.
+msgid "Fahrenheit, the american one."
+msgstr "Fahrenheit, den amerikanska."
+
+#. Machine translated; review technical terms and width.
+msgid "Kelvin, 0 = absolute zero, 1 degree change"
+msgstr "Kelvin, 0 = absolut noll, 1 grads förändring"
+
+#. Machine translated; review technical terms and width.
+msgid "equals 1 degree change in Celsius."
+msgstr "motsvarar 1 grads förändring i Celsius."
+
+#. Machine translated; review technical terms and width.
+msgid "Rankine, 0 = absolute zero, 1 degree change"
+msgstr "Rankine, 0 = absolut noll, 1 grads förändring"
+
+#. Machine translated; review technical terms and width.
+msgid "equals 1 degree change in Fahrenheit."
+msgstr "motsvarar 1 grads förändring i Fahrenheit."
+
+#. Machine translated; review technical terms and width.
+msgid "Show CPU frequency."
+msgstr "Visa CPU-frekvens."
+
+#. Machine translated; review technical terms and width.
+msgid "Can cause slowdowns on systems with many"
+msgstr "Kan orsaka nedgångar på system med många"
+
+#. Machine translated; review technical terms and width.
+msgid "cores and certain kernel versions."
+msgstr "kärnor och vissa kärnversioner."
+
+#. Machine translated; review technical terms and width.
+msgid "How the CPU frequency will be displayed."
+msgstr "Hur CPU-frekvensen kommer att visas."
+
+#. Machine translated; review technical terms and width.
+msgid "First, get the frequency from the first"
+msgstr "Få först frekvensen från den första"
+
+#. Machine translated; review technical terms and width.
+msgid "core."
+msgstr "kärna."
+
+#. Machine translated; review technical terms and width.
+msgid "Range, show the lowest and the highest"
+msgstr "Range, visa den lägsta och den högsta"
+
+#. Machine translated; review technical terms and width.
+msgid "frequency."
+msgstr "frekvens."
+
+#. Machine translated; review technical terms and width.
+msgid "Lowest, the lowest frequency."
+msgstr "Lägst, lägst frekvens."
+
+#. Machine translated; review technical terms and width.
+msgid "Highest, the highest frequency."
+msgstr "Högst, högsta frekvens."
+
+#. Machine translated; review technical terms and width.
+msgid "Average, sum and divide."
+msgstr "Genomsnitt, summa och dividera."
+
+#. Machine translated; review technical terms and width.
+msgid "Custom cpu model name in cpu percentage box."
+msgstr "Anpassat cpu-modellnamn i cpu-procentrutan."
+
+#. Machine translated; review technical terms and width.
+msgid "Empty string to disable."
+msgstr "Tom sträng för att inaktivera."
+
+#. Machine translated; review technical terms and width.
+msgid "Shows the system uptime in the CPU box."
+msgstr "Visar systemets drifttid i CPU-rutan."
+
+#. Machine translated; review technical terms and width.
+msgid "Can also be shown in the clock by using"
+msgstr "Kan även visas i klockan med hjälp av"
+
+#. Machine translated; review technical terms and width.
+msgid "\"/uptime\" in the formatting."
+msgstr "\"/uptime\" i formateringen."
+
+#. Machine translated; review technical terms and width.
+msgid "Shows the CPU power consumption in watts."
+msgstr "Visar CPU-strömförbrukningen i watt."
+
+#. Machine translated; review technical terms and width.
+msgid "Requires running `make setcap` or"
+msgstr "Kräver att du kör \"make setcap\" eller"
+
+#. Machine translated; review technical terms and width.
+msgid "`make setuid` or running with sudo."
+msgstr "'make setuid' eller kör med sudo."
+
+#. Machine translated; review technical terms and width.
+msgid "Measure PCIe throughput on NVIDIA cards."
+msgstr "Mät PCIe-genomströmningen på NVIDIA-kort."
+
+#. Machine translated; review technical terms and width.
+msgid "May impact performance on certain cards."
+msgstr "Kan påverka prestanda på vissa kort."
+
+#. Machine translated; review technical terms and width.
+msgid "Measure PCIe throughput on AMD cards."
+msgstr "Mät PCIe-genomströmningen på AMD-kort."
+
+#. Machine translated; review technical terms and width.
+msgid "Graph symbol to use for graphs in gpu box."
+msgstr "Grafsymbol att använda för grafer i gpu-rutan."
+
+#. Machine translated; review technical terms and width.
+msgid "Horizontally mirror the GPU graph."
+msgstr "Spegla GPU-grafen horisontellt."
+
+#. Machine translated; review technical terms and width.
+msgid "Manually set which gpu vendors to show."
+msgstr "Välj vilka GPU-tillverkare som visas."
+
+#. Machine translated; review technical terms and width.
+msgid "Available values are"
+msgstr "Tillgängliga värden är"
+
+msgid "\"nvidia\", \"amd\", \"intel\","
+msgstr "\"nvidia\", \"amd\", \"intel\","
+
+#. Machine translated; review technical terms and width.
+msgid "and \"apple\"."
+msgstr "och \"apple\"."
+
+#. Machine translated; review technical terms and width.
+msgid "A restart is required to apply changes."
+msgstr "Starta om för att tillämpa ändringarna."
+
+#. Machine translated; review technical terms and width.
+msgid "Custom gpu0 model name in gpu stats box."
+msgstr "Anpassat gpu0-modellnamn i gpu-statistikrutan."
+
+#. Machine translated; review technical terms and width.
+msgid "Custom gpu1 model name in gpu stats box."
+msgstr "Anpassat gpu1-modellnamn i gpu-statistikrutan."
+
+#. Machine translated; review technical terms and width.
+msgid "Custom gpu2 model name in gpu stats box."
+msgstr "Anpassat gpu2-modellnamn i gpu-statistikrutan."
+
+#. Machine translated; review technical terms and width.
+msgid "Custom gpu3 model name in gpu stats box."
+msgstr "Anpassat gpu3-modellnamn i gpu-statistikrutan."
+
+#. Machine translated; review technical terms and width.
+msgid "Custom gpu4 model name in gpu stats box."
+msgstr "Anpassat gpu4-modellnamn i gpu-statistikrutan."
+
+#. Machine translated; review technical terms and width.
+msgid "Custom gpu5 model name in gpu stats box."
+msgstr "Anpassat gpu5-modellnamn i gpu-statistikrutan."
+
+#. Machine translated; review technical terms and width.
+msgid "Mem box location."
+msgstr "Minnesrutans plats."
+
+#. Machine translated; review technical terms and width.
+msgid "Show mem box below net box instead of above."
+msgstr "Visa minne under nätverk i stället för över."
+
+#. Machine translated; review technical terms and width.
+msgid "Graph symbol to use for graphs in mem box."
+msgstr "Grafsymbol att använda för grafer i membox."
+
+#. Machine translated; review technical terms and width.
+msgid "Show graphs for memory values."
+msgstr "Visa grafer för minnesvärden."
+
+#. Machine translated; review technical terms and width.
+msgid "Split memory box to also show disks."
+msgstr "Visa även diskar i minnesrutan."
+
+#. Machine translated; review technical terms and width.
+msgid "Toggle IO activity graphs."
+msgstr "Växla IO-aktivitetsdiagram."
+
+#. Machine translated; review technical terms and width.
+msgid "Show small IO graphs that for disk activity"
+msgstr "Visa små I/O-grafer för diskar"
+
+#. Machine translated; review technical terms and width.
+msgid "(disk busy time) when not in IO mode."
+msgstr "(diskupptagen tid) när den inte är i IO-läge."
+
+#. Machine translated; review technical terms and width.
+msgid "Toggles io mode for disks."
+msgstr "Växlar io-läge för diskar."
+
+#. Machine translated; review technical terms and width.
+msgid "Shows big graphs for disk read/write speeds"
+msgstr "Visa stora grafer för läsning/skrivning"
+
+#. Machine translated; review technical terms and width.
+msgid "instead of used/free percentage meters."
+msgstr "istället för använda/fria procentmätare."
+
+#. Machine translated; review technical terms and width.
+msgid "Toggle combined read and write graphs."
+msgstr "Växla kombinerade läs- och skrivgrafer."
+
+#. Machine translated; review technical terms and width.
+msgid "Only has effect if \"io mode\" is True."
+msgstr "Har bara effekt om \"io mode\" är sant."
+
+#. Machine translated; review technical terms and width.
+msgid "Set top speeds for the io graphs."
+msgstr "Ställ in topphastigheter för io-graferna."
+
+#. Machine translated; review technical terms and width.
+msgid "Manually set which speed in MiB/s that"
+msgstr "Ställ in manuellt vilken hastighet i MiB/s det"
+
+#. Machine translated; review technical terms and width.
+msgid "equals 100 percent in the io graphs."
+msgstr "motsvarar 100 procent i io-graferna."
+
+#. Machine translated; review technical terms and width.
+msgid "(100 MiB/s by default)."
+msgstr "(100 MiB/s som standard)."
+
+#. Machine translated; review technical terms and width.
+msgid "Format: \"device:speed\" separate disks with"
+msgstr "Format: \"device:speed\" separata diskar med"
+
+#. Machine translated; review technical terms and width.
+msgid "whitespace \" \"."
+msgstr "blanksteg \" \"."
+
+#. Machine translated; review technical terms and width.
+msgid "Example: \"/dev/sda:100, /dev/sdb:20\"."
+msgstr "Exempel: \"/dev/sda:100, /dev/sdb:20\"."
+
+#. Machine translated; review technical terms and width.
+msgid "If swap memory should be shown in memory box."
+msgstr "Visa växlingsminne i minnesrutan."
+
+#. Machine translated; review technical terms and width.
+msgid "Show swap as a disk."
+msgstr "Visa swap som en disk."
+
+#. Machine translated; review technical terms and width.
+msgid "Ignores show_swap value above."
+msgstr "Ignorerar show_swap-värdet ovan."
+
+#. Machine translated; review technical terms and width.
+msgid "Inserts itself after first disk."
+msgstr "Sätter in sig själv efter första disken."
+
+#. Machine translated; review technical terms and width.
+msgid "Filter out non physical disks."
+msgstr "Filtrera bort icke-fysiska diskar."
+
+#. Machine translated; review technical terms and width.
+msgid "Set this to False to include network disks,"
+msgstr "Välj False för att visa nätverksdiskar,"
+
+#. Machine translated; review technical terms and width.
+msgid "RAM disks and similar."
+msgstr "RAM-diskar och liknande."
+
+#. Machine translated; review technical terms and width.
+msgid "(Linux) Read disks list from /etc/fstab."
+msgstr "(Linux) Läs disklistan från /etc/fstab."
+
+#. Machine translated; review technical terms and width.
+msgid "This also disables only_physical."
+msgstr "Detta inaktiverar också only_physical."
+
+#. Machine translated; review technical terms and width.
+msgid "(Linux) Hide ZFS datasets in disks list."
+msgstr "(Linux) Dölj ZFS-dataset i disklistan."
+
+#. Machine translated; review technical terms and width.
+msgid "Setting this to True will hide all datasets,"
+msgstr "True döljer alla dataset och visar"
+
+#. Machine translated; review technical terms and width.
+msgid "and only show ZFS pools."
+msgstr "endast ZFS-pooler."
+
+#. Machine translated; review technical terms and width.
+msgid "(IO stats will be calculated per-pool)"
+msgstr "(IO-statistik kommer att beräknas per pool)"
+
+#. Machine translated; review technical terms and width.
+msgid "(Linux) Type of available disk space."
+msgstr "(Linux) Typ av tillgängligt diskutrymme."
+
+#. Machine translated; review technical terms and width.
+msgid "Set to true to show how much disk space is"
+msgstr "True visar diskutrymme som är"
+
+#. Machine translated; review technical terms and width.
+msgid "available for privileged users."
+msgstr "tillgängligt för privilegierade användare."
+
+#. Machine translated; review technical terms and width.
+msgid "Set to false to show available for normal"
+msgstr "False visar utrymme för vanliga"
+
+#. Machine translated; review technical terms and width.
+msgid "users."
+msgstr "användare."
+
+#. Machine translated; review technical terms and width.
+msgid "Optional filter for shown disks."
+msgstr "Valfritt filter för visade skivor."
+
+#. Machine translated; review technical terms and width.
+msgid "Should be full path of a mountpoint."
+msgstr "Bör vara hela vägen för en monteringspunkt."
+
+#. Machine translated; review technical terms and width.
+msgid "Separate multiple values with"
+msgstr "Separera flera värden med"
+
+#. Machine translated; review technical terms and width.
+msgid "Only disks matching the filter will be shown."
+msgstr "Visa endast diskar som matchar filtret."
+
+#. Machine translated; review technical terms and width.
+msgid "Prepend [3mexclude=[23m to only show disks "
+msgstr "Inled med [3mexclude=[23m för diskar "
+
+#. Machine translated; review technical terms and width.
+msgid "not matching the filter."
+msgstr "som inte matchar filtret."
+
+#. Machine translated; review technical terms and width.
+msgid "Examples:"
+msgstr "Exempel:"
+
+msgid "/boot /home/user"
+msgstr "/boot /home/user"
+
+msgid "exclude=/boot /home/user"
+msgstr "exclude=/boot /home/user"
+
+#. Machine translated; review technical terms and width.
+msgid "Optional custom display order for disks."
+msgstr "Valfri anpassad visningsordning för diskar."
+
+#. Machine translated; review technical terms and width.
+msgid "Full path of mountpoints separated"
+msgstr "Fullständiga monteringsvägar åtskilda"
+
+#. Machine translated; review technical terms and width.
+msgid "by whitespace \" \"."
+msgstr "med blanksteg \" \"."
+
+#. Machine translated; review technical terms and width.
+msgid "Use \"swap\" to position the swap entry."
+msgstr "Använd \"swap\" för att placera swap-posten."
+
+#. Machine translated; review technical terms and width.
+msgid "Listed disks are shown first in the given"
+msgstr "Angivna diskar visas först i denna"
+
+#. Machine translated; review technical terms and width.
+msgid "order, remaining disks follow in their"
+msgstr "ordning, återstående diskar följer i deras"
+
+#. Machine translated; review technical terms and width.
+msgid "default order."
+msgstr "standardordning."
+
+msgid "/ swap /home"
+msgstr "/ swap /home"
+
+msgid "/mnt/data /"
+msgstr "/mnt/data /"
+
+#. Machine translated; review technical terms and width.
+msgid "(Linux) Count ZFS ARC as cached memory."
+msgstr "(Linux) Räkna ZFS ARC som cachat minne."
+
+#. Machine translated; review technical terms and width.
+msgid "Add ZFS ARC used to cached memory and"
+msgstr "Räkna ZFS ARC som cacheminne och"
+
+#. Machine translated; review technical terms and width.
+msgid "ZFS ARC available to available memory."
+msgstr "ZFS ARC tillgänglig för tillgängligt minne."
+
+#. Machine translated; review technical terms and width.
+msgid "These are otherwise reported by the Linux"
+msgstr "Dessa rapporteras annars av Linux"
+
+#. Machine translated; review technical terms and width.
+msgid "kernel as used memory."
+msgstr "kärna som använt minne."
+
+#. Machine translated; review technical terms and width.
+msgid "Graph symbol to use for graphs in net box."
+msgstr "Grafsymbol att använda för grafer i nätbox."
+
+#. Machine translated; review technical terms and width.
+msgid "Swap the positions of the upload and download"
+msgstr "Byt positioner för uppladdning och nedladdning"
+
+#. Machine translated; review technical terms and width.
+msgid "graphs."
+msgstr "grafer."
+
+#. Machine translated; review technical terms and width.
+msgid "This allows for a more \"intuitive\" view"
+msgstr "Detta möjliggör en mer \"intuitive\" vy"
+
+#. Machine translated; review technical terms and width.
+msgid "with download being down, on the bottom."
+msgstr "med nedladdningen nere, längst ned."
+
+#. Machine translated; review technical terms and width.
+msgid "Fixed network graph download value."
+msgstr "Fast nedladdningsvärde för nätverksdiagram."
+
+#. Machine translated; review technical terms and width.
+msgid "Value in Mebibits, default \"100\"."
+msgstr "Värde i Mebibits, standard \"100\"."
+
+#. Machine translated; review technical terms and width.
+msgid "Can be toggled with auto button."
+msgstr "Kan växlas med autoknapp."
+
+#. Machine translated; review technical terms and width.
+msgid "Fixed network graph upload value."
+msgstr "Fast uppladdningsvärde för nätverksdiagram."
+
+#. Machine translated; review technical terms and width.
+msgid "Start in network graphs auto rescaling mode."
+msgstr "Starta med autoskalade nätverksgrafer."
+
+#. Machine translated; review technical terms and width.
+msgid "Ignores any values set above at start and"
+msgstr "Ignorera värdena ovan vid start och"
+
+#. Machine translated; review technical terms and width.
+msgid "rescales down to 10Kibibytes at the lowest."
+msgstr "skalar om ner till 10Kibibyte som lägst."
+
+#. Machine translated; review technical terms and width.
+msgid "Network scale sync."
+msgstr "Synkronisering av nätverksskala."
+
+#. Machine translated; review technical terms and width.
+msgid "Syncs the scaling for download and upload to"
+msgstr "Synka skalning för upp- och nedladdning"
+
+#. Machine translated; review technical terms and width.
+msgid "whichever currently has the highest scale."
+msgstr "den som för närvarande har den högsta skalan."
+
+#. Machine translated; review technical terms and width.
+msgid "Network Interface."
+msgstr "Nätverksgränssnitt."
+
+#. Machine translated; review technical terms and width.
+msgid "Manually set the starting Network Interface."
+msgstr "Ställ in startnätverksgränssnittet manuellt."
+
+#. Machine translated; review technical terms and width.
+msgid "Will otherwise automatically choose the NIC"
+msgstr "Kommer annars automatiskt att välja NIC"
+
+#. Machine translated; review technical terms and width.
+msgid "with the highest total download since boot."
+msgstr "med störst nedladdning sedan start."
+
+#. Machine translated; review technical terms and width.
+msgid "Base 10 bitrate"
+msgstr "Bas 10 bithastighet"
+
+#. Machine translated; review technical terms and width.
+msgid "True:  Use SI prefixes for bitrates"
+msgstr "Sant: Använd SI-prefix för bithastigheter"
+
+#. Machine translated; review technical terms and width.
+msgid "       (1000Kbps = 1Mbps)"
+msgstr "(1000 Kbps = 1 Mbps)"
+
+#. Machine translated; review technical terms and width.
+msgid "False: Use binary prefixes for bitrates"
+msgstr "False: använd binära prefix för bithastighet"
+
+msgid "       (1024Kibps = 1Mibps)"
+msgstr "       (1024Kibps = 1Mibps)"
+
+#. Machine translated; review technical terms and width.
+msgid "Auto:  Use the General -> Base 10 Sizes"
+msgstr "Auto: använd Allmänt -> Bas 10-storlekar"
+
+#. Machine translated; review technical terms and width.
+msgid "       setting for bitrates"
+msgstr "inställning för bithastigheter"
+
+#. Machine translated; review technical terms and width.
+msgid "True, False, or Auto"
+msgstr "Sant, Falskt eller Auto"
+
+#. Machine translated; review technical terms and width.
+msgid "Proc box location."
+msgstr "Processrutans plats."
+
+#. Machine translated; review technical terms and width.
+msgid "Show proc box on left side of screen"
+msgstr "Visa proc-rutan på vänster sida av skärmen"
+
+#. Machine translated; review technical terms and width.
+msgid "instead of right."
+msgstr "i stället för till höger."
+
+#. Machine translated; review technical terms and width.
+msgid "Graph symbol to use for graphs in proc box."
+msgstr "Grafsymbol att använda för grafer i proc box."
+
+#. Machine translated; review technical terms and width.
+msgid "Possible values:"
+msgstr "Möjliga värden:"
+
+msgid "\"pid\", \"program\", \"arguments\", \"threads\","
+msgstr "\"pid\", \"program\", \"arguments\", \"threads\","
+
+#. Machine translated; review technical terms and width.
+msgid "\"user\", \"memory\", \"cpu lazy\" and"
+msgstr "\"user\", \"memory\", \"cpu lazy\" och"
+
+msgid "\"cpu direct\"."
+msgstr "\"cpu direct\"."
+
+#. Machine translated; review technical terms and width.
+msgid "\"cpu lazy\" updates top process over time."
+msgstr "\"cpu lazy\" uppdaterar toppprocessen över tid."
+
+#. Machine translated; review technical terms and width.
+msgid "\"cpu direct\" updates top process"
+msgstr "\"cpu direct\" uppdaterar toppprocessen"
+
+#. Machine translated; review technical terms and width.
+msgid "directly."
+msgstr "direkt."
+
+#. Machine translated; review technical terms and width.
+msgid "Reverse processes sorting order."
+msgstr "Omvänd processsorteringsordning."
+
+#. Machine translated; review technical terms and width.
+msgid "Set true to show processes grouped by"
+msgstr "True grupperar processer efter förälder"
+
+#. Machine translated; review technical terms and width.
+msgid "parents with lines drawn between parent"
+msgstr "med linjer mellan föräldra-"
+
+#. Machine translated; review technical terms and width.
+msgid "and child process."
+msgstr "och barnprocesser."
+
+#. Machine translated; review technical terms and width.
+msgid "Aggregate child's resources in parent."
+msgstr "Aggregera barnets resurser i föräldern."
+
+#. Machine translated; review technical terms and width.
+msgid "In tree-view, include all child resources"
+msgstr "Inkludera alla underordnade resurser i trädvyn"
+
+#. Machine translated; review technical terms and width.
+msgid "with the parent even while expanded."
+msgstr "med föräldern även när den är utökad."
+
+#. Machine translated; review technical terms and width.
+msgid "Auto-collapse busy parents in tree view."
+msgstr "Auto-komprimera upptagna föräldrar i trädvy."
+
+#. Machine translated; review technical terms and width.
+msgid "When entering tree mode, automatically"
+msgstr "När du går in i trädläge, automatiskt"
+
+#. Machine translated; review technical terms and width.
+msgid "collapse any process that has this many"
+msgstr "kollapsa alla processer som har så många"
+
+#. Machine translated; review technical terms and width.
+msgid "or more direct children."
+msgstr "eller mer direkta barn."
+
+#. Machine translated; review technical terms and width.
+msgid "Useful for hiding noisy multi-process apps"
+msgstr "Döljer program med många processer,"
+
+#. Machine translated; review technical terms and width.
+msgid "like Chrome, Firefox or Electron."
+msgstr "som Chrome, Firefox eller Electron."
+
+#. Machine translated; review technical terms and width.
+msgid "Set to 0 to disable."
+msgstr "Ställ in på 0 för att inaktivera."
+
+#. Machine translated; review technical terms and width.
+msgid "Min value: 0"
+msgstr "Minsta värde: 0"
+
+#. Machine translated; review technical terms and width.
+msgid "Max value: 10000"
+msgstr "Maxvärde: 10 000"
+
+#. Machine translated; review technical terms and width.
+msgid "Enable colors in process view."
+msgstr "Aktivera färger i processvy."
+
+#. Machine translated; review technical terms and width.
+msgid "Enable process view gradient fade."
+msgstr "Aktivera toning för processvy."
+
+#. Machine translated; review technical terms and width.
+msgid "Fades from top or current selection."
+msgstr "Tonar från översta eller aktuellt val."
+
+#. Machine translated; review technical terms and width.
+msgid "Max fade value is equal to current themes"
+msgstr "Max toningsvärde är lika med aktuella teman"
+
+#. Machine translated; review technical terms and width.
+msgid "\"inactive_fg\" color value."
+msgstr "\"inactive_fg\" färgvärde."
+
+#. Machine translated; review technical terms and width.
+msgid "Process usage per core."
+msgstr "Processanvändning per kärna."
+
+#. Machine translated; review technical terms and width.
+msgid "If process cpu usage should be of the core"
+msgstr "Visa processens CPU-användning per kärna"
+
+#. Machine translated; review technical terms and width.
+msgid "it's running on or usage of the total"
+msgstr "det körs på eller användning av totalen"
+
+#. Machine translated; review technical terms and width.
+msgid "available cpu power."
+msgstr "tillgänglig cpu-kraft."
+
+#. Machine translated; review technical terms and width.
+msgid "If true and process is multithreaded"
+msgstr "Om sant och processen är flertrådad"
+
+#. Machine translated; review technical terms and width.
+msgid "cpu usage can reach over 100%."
+msgstr "CPU-användningen kan nå över 100%."
+
+#. Machine translated; review technical terms and width.
+msgid "Show memory as bytes in process list."
+msgstr "Visa minne som byte i processlistan."
+
+#. Machine translated; review technical terms and width.
+msgid "Will show percentage of total memory"
+msgstr "Visar procent av totalt minne"
+
+#. Machine translated; review technical terms and width.
+msgid "if False."
+msgstr "om Falskt."
+
+#. Machine translated; review technical terms and width.
+msgid "Cpu and Mem usage for dead processes"
+msgstr "Cpu och Mem-användning för döda processer"
+
+#. Machine translated; review technical terms and width.
+msgid "Set true if process should preserve the cpu"
+msgstr "True behåller processens CPU-"
+
+#. Machine translated; review technical terms and width.
+msgid "and memory usage of when it died while"
+msgstr "och minnesanvändning när den avslutades"
+
+#. Machine translated; review technical terms and width.
+msgid "paused."
+msgstr "pausad."
+
+#. Machine translated; review technical terms and width.
+msgid "Show cpu graph for each process."
+msgstr "Visa cpu-graf för varje process."
+
+#. Machine translated; review technical terms and width.
+msgid "(Linux) Filter kernel processes from output."
+msgstr "(Linux) Filtrera kärnprocesser från utdata."
+
+#. Machine translated; review technical terms and width.
+msgid "Set to 'True' to filter out internal"
+msgstr "Välj True för att filtrera bort interna"
+
+#. Machine translated; review technical terms and width.
+msgid "processes started by the Linux kernel."
+msgstr "processer som startas av Linux-kärnan."
+
+#. Machine translated; review technical terms and width.
+msgid "Follow selected process with detailed view"
+msgstr "Följ vald process med detaljerad vy"
+
+#. Machine translated; review technical terms and width.
+msgid "If set to 'True' then when opening the"
+msgstr "Om True följs processen när"
+
+#. Machine translated; review technical terms and width.
+msgid "detailed view, the process will be"
+msgstr "detaljvyn öppnas. Den visas då"
+
+#. Machine translated; review technical terms and width.
+msgid "followed in the list. Pressing enter"
+msgstr "i listan. Tryck på Enter igen"
+
+#. Machine translated; review technical terms and width.
+msgid "again will close the detailed view"
+msgstr "för att stänga detaljvyn"
+
+#. Machine translated; review technical terms and width.
+msgid "and stop following the process."
+msgstr "och sluta följa processen."
