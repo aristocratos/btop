@@ -32,6 +32,54 @@ msgstr "nät"
 msgid "proc"
 msgstr "proc"
 
+msgid "upload"
+msgstr "upp"
+
+msgid "download"
+msgstr "ned"
+
+msgid "Load avg:"
+msgstr "Belastning:"
+
+msgid "Total:"
+msgstr "Totalt:"
+
+msgid "Swap:"
+msgstr "Växling:"
+
+msgid "Used"
+msgstr "Använt"
+
+msgid "Free"
+msgstr "Ledigt"
+
+msgid "Pid:"
+msgstr "PID:"
+
+msgid "Program:"
+msgstr "Program:"
+
+msgid "Command:"
+msgstr "Kommando:"
+
+msgid "Tree:"
+msgstr "Träd:"
+
+msgid "Threads: "
+msgstr "Trådar: "
+
+msgid "User:"
+msgstr "Anv:"
+
+msgid "MemB"
+msgstr "MinB"
+
+msgid "Mem%"
+msgstr "Min%"
+
+msgid "Cpu%"
+msgstr "CPU%"
+
 msgid "Key:"
 msgstr "Tangent:"
 
