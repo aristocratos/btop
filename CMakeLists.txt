@@ -17,6 +17,7 @@ project("btop"
 )
 
 include(CheckIPOSupported)
+include(GNUInstallDirs)
 include(CMakeDependentOption)
 
 # Make our Find<Package>.cmake files available
@@ -50,6 +51,7 @@ add_library(libbtop OBJECT
   src/btop_cli.cpp
   src/btop_config.cpp
   src/btop_draw.cpp
+  src/btop_i18n.cpp
   src/btop_input.cpp
   src/btop_log.cpp
   src/btop_menu.cpp
@@ -59,6 +61,7 @@ add_library(libbtop OBJECT
 )
 
 target_link_libraries(btop libbtop)
+target_compile_definitions(libbtop PRIVATE BTOP_LOCALEDIR="${CMAKE_INSTALL_FULL_LOCALEDIR}")
 
 if(BTOP_LTO)
   check_ipo_supported()
@@ -272,6 +275,22 @@ install(FILES "btop.desktop" DESTINATION "share/applications")
 install(FILES "Img/icon.png" DESTINATION "share/icons/hicolor/48x48/apps" RENAME "btop.png")
 install(FILES "Img/icon.svg" DESTINATION "share/icons/hicolor/scalable/apps" RENAME "btop.svg")
 install(DIRECTORY "themes" DESTINATION "share/btop")
+
+find_program(MSGFMT_EXECUTABLE msgfmt)
+if(MSGFMT_EXECUTABLE)
+  file(GLOB PO_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/locale/*.po")
+  foreach(PO_FILE IN LISTS PO_FILES)
+    get_filename_component(LANGUAGE_CODE "${PO_FILE}" NAME_WE)
+    set(MO_FILE "${CMAKE_CURRENT_BINARY_DIR}/${LANGUAGE_CODE}/LC_MESSAGES/btop.mo")
+    add_custom_command(OUTPUT "${MO_FILE}"
+      COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/${LANGUAGE_CODE}/LC_MESSAGES"
+      COMMAND "${MSGFMT_EXECUTABLE}" -o "${MO_FILE}" "${PO_FILE}"
+      DEPENDS "${PO_FILE}")
+    add_custom_target(btop-locale-${LANGUAGE_CODE} ALL DEPENDS "${MO_FILE}")
+    install(FILES "${MO_FILE}"
+      DESTINATION "${CMAKE_INSTALL_LOCALEDIR}/${LANGUAGE_CODE}/LC_MESSAGES")
+  endforeach()
+endif()
 
 include(CTest)
 if(BUILD_TESTING)

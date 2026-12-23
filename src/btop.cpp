@@ -17,6 +17,7 @@ tab-size = 4
 */
 
 #include "btop.hpp"
+#include "btop_i18n.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -1000,6 +1001,8 @@ static auto configure_tty_mode(std::optional<bool> force_tty) {
 			Logger::debug("Setting LC_ALL={}", found);
 		}
 	}
+
+	I18n::init();
 
 	//? Initialize terminal and set options
 	if (not Term::init()) {

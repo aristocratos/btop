@@ -1,0 +1,1643 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-23 10:38+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/btop_menu.cpp:176
+msgid "Clicks buttons and selects in process list."
+msgstr ""
+
+#: src/btop_menu.cpp:177
+msgid "Scrolls any scrollable list/text under cursor."
+msgstr ""
+
+#: src/btop_menu.cpp:178
+msgid "Toggles main menu."
+msgstr ""
+
+#: src/btop_menu.cpp:179
+msgid "Cycle view presets forwards."
+msgstr ""
+
+#: src/btop_menu.cpp:180
+msgid "Cycle view presets backwards."
+msgstr ""
+
+#: src/btop_menu.cpp:181
+msgid "Toggle CPU box."
+msgstr ""
+
+#: src/btop_menu.cpp:182
+msgid "Toggle MEM box."
+msgstr ""
+
+#: src/btop_menu.cpp:183
+msgid "Toggle NET box."
+msgstr ""
+
+#: src/btop_menu.cpp:184
+msgid "Toggle PROC box."
+msgstr ""
+
+#: src/btop_menu.cpp:185
+msgid "Toggle GPU box."
+msgstr ""
+
+#: src/btop_menu.cpp:186
+msgid "Toggle disks view in MEM box."
+msgstr ""
+
+#: src/btop_menu.cpp:187
+msgid "Shows options."
+msgstr ""
+
+#: src/btop_menu.cpp:188
+msgid "Shows this window."
+msgstr ""
+
+#: src/btop_menu.cpp:189
+msgid "Sleep program and put in background."
+msgstr ""
+
+#: src/btop_menu.cpp:190
+msgid "Reloads config file from disk."
+msgstr ""
+
+#: src/btop_menu.cpp:191
+msgid "Quits program."
+msgstr ""
+
+#: src/btop_menu.cpp:192
+msgid "Add/Subtract 100ms to/from update timer."
+msgstr ""
+
+#: src/btop_menu.cpp:193
+msgid "Select in process list."
+msgstr ""
+
+#: src/btop_menu.cpp:194
+msgid "Show detailed information for selected process."
+msgstr ""
+
+#: src/btop_menu.cpp:195 src/btop_menu.cpp:214
+msgid "Expand/collapse the selected process in tree view."
+msgstr ""
+
+#: src/btop_menu.cpp:196
+msgid "Expand/collapse the selected process' children."
+msgstr ""
+
+#: src/btop_menu.cpp:197
+msgid "Jump 1 page in process list."
+msgstr ""
+
+#: src/btop_menu.cpp:198
+msgid "Jump to first or last page in process list."
+msgstr ""
+
+#: src/btop_menu.cpp:199
+msgid "Select previous/next sorting column."
+msgstr ""
+
+#: src/btop_menu.cpp:200
+msgid "Select previous/next network device."
+msgstr ""
+
+#: src/btop_menu.cpp:201
+msgid "Toggle disks io mode with big graphs."
+msgstr ""
+
+#: src/btop_menu.cpp:202
+msgid "Toggle totals reset for current network device"
+msgstr ""
+
+#: src/btop_menu.cpp:203
+msgid "Toggle auto scaling for the network graphs."
+msgstr ""
+
+#: src/btop_menu.cpp:204
+msgid "Toggle synced scaling mode for network graphs."
+msgstr ""
+
+#: src/btop_menu.cpp:205
+msgid "To enter a process filter. Start with ! for regex."
+msgstr ""
+
+#: src/btop_menu.cpp:206
+msgid "Follow selected process."
+msgstr ""
+
+#: src/btop_menu.cpp:207
+msgid "Pause process list."
+msgstr ""
+
+#: src/btop_menu.cpp:208
+msgid "Clear any entered filter."
+msgstr ""
+
+#: src/btop_menu.cpp:209
+msgid "Toggle per-core cpu usage of processes."
+msgstr ""
+
+#: src/btop_menu.cpp:210
+msgid "Reverse sorting order in processes box."
+msgstr ""
+
+#: src/btop_menu.cpp:211
+msgid "Toggle processes tree view."
+msgstr ""
+
+#: src/btop_menu.cpp:212
+msgid "Collapse/expand all processes in tree view."
+msgstr ""
+
+#: src/btop_menu.cpp:213
+msgid "Toggles memory display mode in processes box."
+msgstr ""
+
+#: src/btop_menu.cpp:215
+msgid "Terminate selected process with SIGTERM - 15."
+msgstr ""
+
+#: src/btop_menu.cpp:216
+msgid "Kill selected process with SIGKILL - 9."
+msgstr ""
+
+#: src/btop_menu.cpp:217
+msgid "Select or enter signal to send to process."
+msgstr ""
+
+#: src/btop_menu.cpp:218
+msgid "Select new nice value for selected process."
+msgstr ""
+
+#: src/btop_menu.cpp:220
+msgid "For bug reporting and project updates, visit:"
+msgstr ""
+
+#: src/btop_menu.cpp:227
+msgid "Set color theme."
+msgstr ""
+
+#: src/btop_menu.cpp:229
+msgid "Choose from all theme files in (usually)"
+msgstr ""
+
+#: src/btop_menu.cpp:230
+msgid "\"/usr/[local/]share/btop/themes\" and"
+msgstr ""
+
+#: src/btop_menu.cpp:231
+msgid "\"~/.config/btop/themes\"."
+msgstr ""
+
+#: src/btop_menu.cpp:233
+msgid "\"Default\" for builtin default theme."
+msgstr ""
+
+#: src/btop_menu.cpp:234
+msgid "\"TTY\" for builtin 16-color theme."
+msgstr ""
+
+#: src/btop_menu.cpp:236
+msgid "For theme updates see:"
+msgstr ""
+
+#: src/btop_menu.cpp:239
+msgid "If the theme set background should be shown."
+msgstr ""
+
+#: src/btop_menu.cpp:241
+msgid "Set to False if you want terminal background"
+msgstr ""
+
+#: src/btop_menu.cpp:242
+msgid "transparency."
+msgstr ""
+
+#: src/btop_menu.cpp:244
+msgid "Sets if 24-bit truecolor should be used."
+msgstr ""
+
+#: src/btop_menu.cpp:246
+msgid "Will convert 24-bit colors to 256 color"
+msgstr ""
+
+#: src/btop_menu.cpp:247
+msgid "(6x6x6 color cube) if False."
+msgstr ""
+
+#: src/btop_menu.cpp:249
+msgid "Set to False if your terminal doesn't have"
+msgstr ""
+
+#: src/btop_menu.cpp:250
+msgid "truecolor support and can't convert to"
+msgstr ""
+
+#: src/btop_menu.cpp:251
+msgid "256-color."
+msgstr ""
+
+#: src/btop_menu.cpp:253
+msgid "TTY mode."
+msgstr ""
+
+#: src/btop_menu.cpp:255
+msgid "Set to true to force tty mode regardless"
+msgstr ""
+
+#: src/btop_menu.cpp:256
+msgid "if a real tty has been detected or not."
+msgstr ""
+
+#: src/btop_menu.cpp:258
+msgid "Will force 16-color mode and TTY theme,"
+msgstr ""
+
+#: src/btop_menu.cpp:259
+msgid "set all graph symbols to \"tty\" and swap"
+msgstr ""
+
+#: src/btop_menu.cpp:260
+msgid "out other non tty friendly symbols."
+msgstr ""
+
+#: src/btop_menu.cpp:262
+msgid "Enable vim keys."
+msgstr ""
+
+#: src/btop_menu.cpp:263
+msgid "Set to True to enable \"h,j,k,l\" keys for"
+msgstr ""
+
+#: src/btop_menu.cpp:264
+msgid "directional control in lists."
+msgstr ""
+
+#: src/btop_menu.cpp:266
+msgid "Conflicting keys for"
+msgstr ""
+
+#: src/btop_menu.cpp:267
+msgid "h (help) and k (kill)"
+msgstr ""
+
+#: src/btop_menu.cpp:268
+msgid "is accessible while holding shift."
+msgstr ""
+
+#: src/btop_menu.cpp:270
+msgid "Disable all mouse events."
+msgstr ""
+
+#: src/btop_menu.cpp:272
+msgid "Disable the presets."
+msgstr ""
+
+#: src/btop_menu.cpp:274
+msgid "\"Off\" All presets are enabled."
+msgstr ""
+
+#: src/btop_menu.cpp:276
+msgid "\"Default\" preset is disabled."
+msgstr ""
+
+#: src/btop_menu.cpp:278
+msgid "\"Custom\" presets are disabled."
+msgstr ""
+
+#: src/btop_menu.cpp:280
+msgid "\"All\" presets are disabled."
+msgstr ""
+
+#: src/btop_menu.cpp:282
+msgid "Define presets for the layout of the boxes."
+msgstr ""
+
+#: src/btop_menu.cpp:284
+msgid "Preset 0 is always all boxes shown with"
+msgstr ""
+
+#: src/btop_menu.cpp:285
+msgid "default settings."
+msgstr ""
+
+#: src/btop_menu.cpp:286
+msgid "Max 9 presets."
+msgstr ""
+
+#: src/btop_menu.cpp:288
+msgid "Format: \"box_name:P:G,box_name:P:G\""
+msgstr ""
+
+#: src/btop_menu.cpp:289
+msgid "P=(0 or 1) for alternate positions."
+msgstr ""
+
+#: src/btop_menu.cpp:290
+msgid "G=graph symbol to use for box."
+msgstr ""
+
+#: src/btop_menu.cpp:292
+msgid "Use whitespace \" \" as separator between"
+msgstr ""
+
+#: src/btop_menu.cpp:293
+msgid "different presets."
+msgstr ""
+
+#: src/btop_menu.cpp:295
+msgid "Example:"
+msgstr ""
+
+#: src/btop_menu.cpp:296
+msgid "\"mem:0:tty,proc:1:default cpu:0:braille\""
+msgstr ""
+
+#: src/btop_menu.cpp:298
+msgid "Manually set which boxes to show."
+msgstr ""
+
+#: src/btop_menu.cpp:300
+msgid "Available values are \"cpu mem net proc\"."
+msgstr ""
+
+#: src/btop_menu.cpp:302
+msgid "Or \"gpu0\" through \"gpu5\" for GPU boxes."
+msgstr ""
+
+#: src/btop_menu.cpp:304 src/btop_menu.cpp:608
+msgid "Separate values with whitespace."
+msgstr ""
+
+#: src/btop_menu.cpp:306
+msgid "Toggle between presets with key \"p\"."
+msgstr ""
+
+#: src/btop_menu.cpp:308
+msgid "Update time in milliseconds."
+msgstr ""
+
+#: src/btop_menu.cpp:310
+msgid "Recommended 2000 ms or above for better"
+msgstr ""
+
+#: src/btop_menu.cpp:311
+msgid "sample times for graphs."
+msgstr ""
+
+#: src/btop_menu.cpp:313
+msgid "Min value: 100 ms"
+msgstr ""
+
+#: src/btop_menu.cpp:314
+msgid "Max value: 86400000 ms = 24 hours."
+msgstr ""
+
+#: src/btop_menu.cpp:316
+msgid "Rounded corners on boxes."
+msgstr ""
+
+#: src/btop_menu.cpp:318 src/btop_menu.cpp:907
+msgid "True or False"
+msgstr ""
+
+#: src/btop_menu.cpp:320
+msgid "Is always False if TTY mode is ON."
+msgstr ""
+
+#: src/btop_menu.cpp:322
+msgid "Output synchronization."
+msgstr ""
+
+#: src/btop_menu.cpp:324
+msgid "Use terminal synchronized output sequences"
+msgstr ""
+
+#: src/btop_menu.cpp:325
+msgid "to reduce flickering on supported terminals."
+msgstr ""
+
+#: src/btop_menu.cpp:327 src/btop_menu.cpp:369 src/btop_menu.cpp:373
+#: src/btop_menu.cpp:474 src/btop_menu.cpp:481 src/btop_menu.cpp:497
+#: src/btop_menu.cpp:569 src/btop_menu.cpp:576 src/btop_menu.cpp:585
+#: src/btop_menu.cpp:591 src/btop_menu.cpp:601 src/btop_menu.cpp:651
+#: src/btop_menu.cpp:655 src/btop_menu.cpp:662 src/btop_menu.cpp:669
+#: src/btop_menu.cpp:675 src/btop_menu.cpp:690 src/btop_menu.cpp:702
+#: src/btop_menu.cpp:708 src/btop_menu.cpp:717 src/btop_menu.cpp:762
+#: src/btop_menu.cpp:795 src/btop_menu.cpp:802 src/btop_menu.cpp:848
+#: src/btop_menu.cpp:877
+msgid "True or False."
+msgstr ""
+
+#: src/btop_menu.cpp:329
+msgid "Default symbols to use for graph creation."
+msgstr ""
+
+#: src/btop_menu.cpp:331
+msgid "\"braille\", \"block\" or \"tty\"."
+msgstr ""
+
+#: src/btop_menu.cpp:333
+msgid "\"braille\" offers the highest resolution but"
+msgstr ""
+
+#: src/btop_menu.cpp:334
+msgid "might not be included in all fonts."
+msgstr ""
+
+#: src/btop_menu.cpp:336
+msgid "\"block\" has half the resolution of braille"
+msgstr ""
+
+#: src/btop_menu.cpp:337
+msgid "but uses more common characters."
+msgstr ""
+
+#: src/btop_menu.cpp:339
+msgid "\"tty\" uses only 3 different symbols but will"
+msgstr ""
+
+#: src/btop_menu.cpp:340
+msgid "work with most fonts."
+msgstr ""
+
+#: src/btop_menu.cpp:342
+msgid "Note that \"tty\" only has half the horizontal"
+msgstr ""
+
+#: src/btop_menu.cpp:343
+msgid "resolution of the other two,"
+msgstr ""
+
+#: src/btop_menu.cpp:344
+msgid "so will show a shorter historical view."
+msgstr ""
+
+#: src/btop_menu.cpp:346
+msgid "Draw a clock at top of screen."
+msgstr ""
+
+#: src/btop_menu.cpp:347 src/btop_menu.cpp:379
+msgid "(Only visible if cpu box is enabled!)"
+msgstr ""
+
+#: src/btop_menu.cpp:349
+msgid "Formatting according to strftime, empty"
+msgstr ""
+
+#: src/btop_menu.cpp:350
+msgid "string to disable."
+msgstr ""
+
+#: src/btop_menu.cpp:352
+msgid "Custom formatting options:"
+msgstr ""
+
+#: src/btop_menu.cpp:353
+msgid "\"/host\" = hostname"
+msgstr ""
+
+#: src/btop_menu.cpp:354
+msgid "\"/user\" = username"
+msgstr ""
+
+#: src/btop_menu.cpp:355
+msgid "\"/uptime\" = system uptime"
+msgstr ""
+
+#: src/btop_menu.cpp:357
+msgid "Examples of strftime formats:"
+msgstr ""
+
+#: src/btop_menu.cpp:358
+#, c-format
+msgid "\"%X\" = locale HH:MM:SS"
+msgstr ""
+
+#: src/btop_menu.cpp:359
+msgid "\"%H\" = 24h hour, \"%I\" = 12h hour"
+msgstr ""
+
+#: src/btop_menu.cpp:360
+msgid "\"%M\" = minute, \"%S\" = second"
+msgstr ""
+
+#: src/btop_menu.cpp:361
+msgid "\"%d\" = day, \"%m\" = month, \"%y\" = year"
+msgstr ""
+
+#: src/btop_menu.cpp:363
+msgid "Use base 10 for bits and bytes sizes."
+msgstr ""
+
+#: src/btop_menu.cpp:365
+msgid "Uses KB = 1000 instead of KiB = 1024,"
+msgstr ""
+
+#: src/btop_menu.cpp:366
+msgid "MB = 1000KB instead of MiB = 1024KiB,"
+msgstr ""
+
+#: src/btop_menu.cpp:367
+msgid "and so on."
+msgstr ""
+
+#: src/btop_menu.cpp:371
+msgid "Update main ui when menus are showing."
+msgstr ""
+
+#: src/btop_menu.cpp:375
+msgid "Set this to false if the menus is flickering"
+msgstr ""
+
+#: src/btop_menu.cpp:376
+msgid "too much for a comfortable experience."
+msgstr ""
+
+#: src/btop_menu.cpp:378
+msgid "Show battery stats."
+msgstr ""
+
+#: src/btop_menu.cpp:381
+msgid "Show battery stats in the top right corner"
+msgstr ""
+
+#: src/btop_menu.cpp:382
+msgid "if a battery is present."
+msgstr ""
+
+#: src/btop_menu.cpp:384
+msgid "Select battery."
+msgstr ""
+
+#: src/btop_menu.cpp:386
+msgid "Which battery to use if multiple are present."
+msgstr ""
+
+#: src/btop_menu.cpp:387
+msgid "Can be both batteries and UPS."
+msgstr ""
+
+#: src/btop_menu.cpp:389
+msgid "\"Auto\" for auto detection."
+msgstr ""
+
+#: src/btop_menu.cpp:391
+msgid "Show battery power."
+msgstr ""
+
+#: src/btop_menu.cpp:393
+msgid "Show discharge power when discharging."
+msgstr ""
+
+#: src/btop_menu.cpp:394
+msgid "Show charging power when charging."
+msgstr ""
+
+#: src/btop_menu.cpp:396
+msgid "Set loglevel for error.log"
+msgstr ""
+
+#: src/btop_menu.cpp:398
+msgid "\"ERROR\", \"WARNING\", \"INFO\" and \"DEBUG\"."
+msgstr ""
+
+#: src/btop_menu.cpp:400
+msgid "The level set includes all lower levels,"
+msgstr ""
+
+#: src/btop_menu.cpp:401
+msgid "i.e. \"DEBUG\" will show all logging info."
+msgstr ""
+
+#: src/btop_menu.cpp:403
+msgid "Save config on exit."
+msgstr ""
+
+#: src/btop_menu.cpp:405
+msgid "Automatically save current settings to"
+msgstr ""
+
+#: src/btop_menu.cpp:406
+msgid "config file on exit."
+msgstr ""
+
+#: src/btop_menu.cpp:408
+msgid "When this is toggled from True to False"
+msgstr ""
+
+#: src/btop_menu.cpp:409
+msgid "a save is immediately triggered."
+msgstr ""
+
+#: src/btop_menu.cpp:410
+msgid "This way a manual save can be done by"
+msgstr ""
+
+#: src/btop_menu.cpp:411
+msgid "toggling this setting on and off again."
+msgstr ""
+
+#: src/btop_menu.cpp:415
+msgid "Cpu box location."
+msgstr ""
+
+#: src/btop_menu.cpp:417
+msgid "Show cpu box at bottom of screen instead"
+msgstr ""
+
+#: src/btop_menu.cpp:418
+msgid "of top."
+msgstr ""
+
+#: src/btop_menu.cpp:420
+msgid "Graph symbol to use for graphs in cpu box."
+msgstr ""
+
+#: src/btop_menu.cpp:422 src/btop_menu.cpp:595 src/btop_menu.cpp:645
+#: src/btop_menu.cpp:768 src/btop_menu.cpp:831
+msgid "\"default\", \"braille\", \"block\" or \"tty\"."
+msgstr ""
+
+#: src/btop_menu.cpp:424 src/btop_menu.cpp:597 src/btop_menu.cpp:647
+#: src/btop_menu.cpp:770 src/btop_menu.cpp:833
+msgid "\"default\" for the general default symbol."
+msgstr ""
+
+#: src/btop_menu.cpp:426
+msgid "Cpu upper graph."
+msgstr ""
+
+#: src/btop_menu.cpp:428
+msgid "Sets the CPU/GPU stat shown in upper half of"
+msgstr ""
+
+#: src/btop_menu.cpp:429 src/btop_menu.cpp:452
+msgid "the CPU graph."
+msgstr ""
+
+#: src/btop_menu.cpp:431 src/btop_menu.cpp:454
+msgid "CPU:"
+msgstr ""
+
+#: src/btop_menu.cpp:432
+msgid "\"total\" = Total cpu usage. (Auto)"
+msgstr ""
+
+#: src/btop_menu.cpp:433 src/btop_menu.cpp:456
+msgid "\"user\" = User mode cpu usage."
+msgstr ""
+
+#: src/btop_menu.cpp:434 src/btop_menu.cpp:457
+msgid "\"system\" = Kernel mode cpu usage."
+msgstr ""
+
+#: src/btop_menu.cpp:435 src/btop_menu.cpp:458
+msgid "+ more depending on kernel."
+msgstr ""
+
+#: src/btop_menu.cpp:438 src/btop_menu.cpp:461
+msgid "GPU:"
+msgstr ""
+
+#: src/btop_menu.cpp:439
+msgid "\"gpu-totals\" = GPU usage split by device."
+msgstr ""
+
+#: src/btop_menu.cpp:440 src/btop_menu.cpp:463
+msgid "\"gpu-vram-totals\" = VRAM usage split by GPU."
+msgstr ""
+
+#: src/btop_menu.cpp:441 src/btop_menu.cpp:464
+msgid "\"gpu-pwr-totals\" = Power usage split by GPU."
+msgstr ""
+
+#: src/btop_menu.cpp:442 src/btop_menu.cpp:465
+msgid "\"gpu-average\" = Avg usage of all GPUs."
+msgstr ""
+
+#: src/btop_menu.cpp:443 src/btop_menu.cpp:466
+msgid "\"gpu-vram-total\" = VRAM usage of all GPUs."
+msgstr ""
+
+#: src/btop_menu.cpp:444 src/btop_menu.cpp:467
+msgid "\"gpu-pwr-total\" = Power usage of all GPUs."
+msgstr ""
+
+#: src/btop_menu.cpp:445 src/btop_menu.cpp:468
+msgid "Not all stats are supported on all devices."
+msgstr ""
+
+#: src/btop_menu.cpp:449
+msgid "Cpu lower graph."
+msgstr ""
+
+#: src/btop_menu.cpp:451
+msgid "Sets the CPU/GPU stat shown in lower half of"
+msgstr ""
+
+#: src/btop_menu.cpp:455
+msgid "\"total\" = Total cpu usage."
+msgstr ""
+
+#: src/btop_menu.cpp:462
+msgid "\"gpu-totals\" = GPU usage split/device. (Auto)"
+msgstr ""
+
+#: src/btop_menu.cpp:472
+msgid "Toggles orientation of the lower CPU graph."
+msgstr ""
+
+#: src/btop_menu.cpp:476
+msgid "Completely disable the lower CPU graph."
+msgstr ""
+
+#: src/btop_menu.cpp:478
+msgid "Shows only upper CPU graph and resizes it"
+msgstr ""
+
+#: src/btop_menu.cpp:479
+msgid "to fit to box height."
+msgstr ""
+
+#: src/btop_menu.cpp:484
+msgid "Show gpu info in cpu box."
+msgstr ""
+
+#: src/btop_menu.cpp:486
+msgid "Toggles gpu stats in cpu box and the"
+msgstr ""
+
+#: src/btop_menu.cpp:487
+msgid "gpu graph (if \"cpu_graph_lower\" is set to"
+msgstr ""
+
+#: src/btop_menu.cpp:488
+msgid "\"Auto\")."
+msgstr ""
+
+#: src/btop_menu.cpp:490
+msgid "\"Auto\" to show when no gpu box is shown."
+msgstr ""
+
+#: src/btop_menu.cpp:491
+msgid "\"On\" to always show."
+msgstr ""
+
+#: src/btop_menu.cpp:492
+msgid "\"Off\" to never show."
+msgstr ""
+
+#: src/btop_menu.cpp:495
+msgid "Enable cpu temperature reporting."
+msgstr ""
+
+#: src/btop_menu.cpp:499
+msgid "Cpu temperature sensor."
+msgstr ""
+
+#: src/btop_menu.cpp:501
+msgid "Select the sensor that corresponds to"
+msgstr ""
+
+#: src/btop_menu.cpp:502
+msgid "your cpu temperature."
+msgstr ""
+
+#: src/btop_menu.cpp:504
+msgid "Set to \"Auto\" for auto detection."
+msgstr ""
+
+#: src/btop_menu.cpp:506
+msgid "Show temperatures for cpu cores."
+msgstr ""
+
+#: src/btop_menu.cpp:508
+msgid "Only works if check_temp is True and"
+msgstr ""
+
+#: src/btop_menu.cpp:509
+msgid "the system is reporting core temps."
+msgstr ""
+
+#: src/btop_menu.cpp:511
+msgid "Custom mapping between core and coretemp."
+msgstr ""
+
+#: src/btop_menu.cpp:513
+msgid "Can be needed on certain cpus to get correct"
+msgstr ""
+
+#: src/btop_menu.cpp:514
+msgid "temperature for correct core."
+msgstr ""
+
+#: src/btop_menu.cpp:516
+msgid "Use lm-sensors or similar to see which cores"
+msgstr ""
+
+#: src/btop_menu.cpp:517
+msgid "are reporting temperatures on your machine."
+msgstr ""
+
+#: src/btop_menu.cpp:519
+msgid "Format: \"X:Y\""
+msgstr ""
+
+#: src/btop_menu.cpp:520
+msgid "X=core with wrong temp."
+msgstr ""
+
+#: src/btop_menu.cpp:521
+msgid "Y=core with correct temp."
+msgstr ""
+
+#: src/btop_menu.cpp:522
+msgid "Use space as separator between multiple"
+msgstr ""
+
+#: src/btop_menu.cpp:523
+msgid "entries."
+msgstr ""
+
+#: src/btop_menu.cpp:525
+msgid "Example: \"4:0 5:1 6:3\""
+msgstr ""
+
+#: src/btop_menu.cpp:527
+msgid "Which temperature scale to use."
+msgstr ""
+
+#: src/btop_menu.cpp:529
+msgid "Celsius, default scale."
+msgstr ""
+
+#: src/btop_menu.cpp:531
+msgid "Fahrenheit, the american one."
+msgstr ""
+
+#: src/btop_menu.cpp:533
+msgid "Kelvin, 0 = absolute zero, 1 degree change"
+msgstr ""
+
+#: src/btop_menu.cpp:534
+msgid "equals 1 degree change in Celsius."
+msgstr ""
+
+#: src/btop_menu.cpp:536
+msgid "Rankine, 0 = absolute zero, 1 degree change"
+msgstr ""
+
+#: src/btop_menu.cpp:537
+msgid "equals 1 degree change in Fahrenheit."
+msgstr ""
+
+#: src/btop_menu.cpp:539
+msgid "Show CPU frequency."
+msgstr ""
+
+#: src/btop_menu.cpp:541
+msgid "Can cause slowdowns on systems with many"
+msgstr ""
+
+#: src/btop_menu.cpp:542
+msgid "cores and certain kernel versions."
+msgstr ""
+
+#: src/btop_menu.cpp:545
+msgid "How the CPU frequency will be displayed."
+msgstr ""
+
+#: src/btop_menu.cpp:547
+msgid "First, get the frequency from the first"
+msgstr ""
+
+#: src/btop_menu.cpp:548
+msgid "core."
+msgstr ""
+
+#: src/btop_menu.cpp:550
+msgid "Range, show the lowest and the highest"
+msgstr ""
+
+#: src/btop_menu.cpp:551
+msgid "frequency."
+msgstr ""
+
+#: src/btop_menu.cpp:553
+msgid "Lowest, the lowest frequency."
+msgstr ""
+
+#: src/btop_menu.cpp:555
+msgid "Highest, the highest frequency."
+msgstr ""
+
+#: src/btop_menu.cpp:557
+msgid "Average, sum and divide."
+msgstr ""
+
+#: src/btop_menu.cpp:560
+msgid "Custom cpu model name in cpu percentage box."
+msgstr ""
+
+#: src/btop_menu.cpp:562 src/btop_menu.cpp:614 src/btop_menu.cpp:618
+#: src/btop_menu.cpp:622 src/btop_menu.cpp:626 src/btop_menu.cpp:630
+#: src/btop_menu.cpp:634
+msgid "Empty string to disable."
+msgstr ""
+
+#: src/btop_menu.cpp:564
+msgid "Shows the system uptime in the CPU box."
+msgstr ""
+
+#: src/btop_menu.cpp:566
+msgid "Can also be shown in the clock by using"
+msgstr ""
+
+#: src/btop_menu.cpp:567
+msgid "\"/uptime\" in the formatting."
+msgstr ""
+
+#: src/btop_menu.cpp:571
+msgid "Shows the CPU power consumption in watts."
+msgstr ""
+
+#: src/btop_menu.cpp:573
+msgid "Requires running `make setcap` or"
+msgstr ""
+
+#: src/btop_menu.cpp:574
+msgid "`make setuid` or running with sudo."
+msgstr ""
+
+#: src/btop_menu.cpp:581
+msgid "Measure PCIe throughput on NVIDIA cards."
+msgstr ""
+
+#: src/btop_menu.cpp:583 src/btop_menu.cpp:589
+msgid "May impact performance on certain cards."
+msgstr ""
+
+#: src/btop_menu.cpp:587
+msgid "Measure PCIe throughput on AMD cards."
+msgstr ""
+
+#: src/btop_menu.cpp:593
+msgid "Graph symbol to use for graphs in gpu box."
+msgstr ""
+
+#: src/btop_menu.cpp:599
+msgid "Horizontally mirror the GPU graph."
+msgstr ""
+
+#: src/btop_menu.cpp:603
+msgid "Manually set which gpu vendors to show."
+msgstr ""
+
+#: src/btop_menu.cpp:605
+msgid "Available values are"
+msgstr ""
+
+#: src/btop_menu.cpp:606
+msgid "\"nvidia\", \"amd\", \"intel\","
+msgstr ""
+
+#: src/btop_menu.cpp:607
+msgid "and \"apple\"."
+msgstr ""
+
+#: src/btop_menu.cpp:610
+msgid "A restart is required to apply changes."
+msgstr ""
+
+#: src/btop_menu.cpp:612
+msgid "Custom gpu0 model name in gpu stats box."
+msgstr ""
+
+#: src/btop_menu.cpp:616
+msgid "Custom gpu1 model name in gpu stats box."
+msgstr ""
+
+#: src/btop_menu.cpp:620
+msgid "Custom gpu2 model name in gpu stats box."
+msgstr ""
+
+#: src/btop_menu.cpp:624
+msgid "Custom gpu3 model name in gpu stats box."
+msgstr ""
+
+#: src/btop_menu.cpp:628
+msgid "Custom gpu4 model name in gpu stats box."
+msgstr ""
+
+#: src/btop_menu.cpp:632
+msgid "Custom gpu5 model name in gpu stats box."
+msgstr ""
+
+#: src/btop_menu.cpp:639
+msgid "Mem box location."
+msgstr ""
+
+#: src/btop_menu.cpp:641
+msgid "Show mem box below net box instead of above."
+msgstr ""
+
+#: src/btop_menu.cpp:643
+msgid "Graph symbol to use for graphs in mem box."
+msgstr ""
+
+#: src/btop_menu.cpp:649
+msgid "Show graphs for memory values."
+msgstr ""
+
+#: src/btop_menu.cpp:653
+msgid "Split memory box to also show disks."
+msgstr ""
+
+#: src/btop_menu.cpp:657
+msgid "Toggle IO activity graphs."
+msgstr ""
+
+#: src/btop_menu.cpp:659
+msgid "Show small IO graphs that for disk activity"
+msgstr ""
+
+#: src/btop_menu.cpp:660
+msgid "(disk busy time) when not in IO mode."
+msgstr ""
+
+#: src/btop_menu.cpp:664
+msgid "Toggles io mode for disks."
+msgstr ""
+
+#: src/btop_menu.cpp:666
+msgid "Shows big graphs for disk read/write speeds"
+msgstr ""
+
+#: src/btop_menu.cpp:667
+msgid "instead of used/free percentage meters."
+msgstr ""
+
+#: src/btop_menu.cpp:671
+msgid "Toggle combined read and write graphs."
+msgstr ""
+
+#: src/btop_menu.cpp:673
+msgid "Only has effect if \"io mode\" is True."
+msgstr ""
+
+#: src/btop_menu.cpp:677
+msgid "Set top speeds for the io graphs."
+msgstr ""
+
+#: src/btop_menu.cpp:679
+msgid "Manually set which speed in MiB/s that"
+msgstr ""
+
+#: src/btop_menu.cpp:680
+msgid "equals 100 percent in the io graphs."
+msgstr ""
+
+#: src/btop_menu.cpp:681
+msgid "(100 MiB/s by default)."
+msgstr ""
+
+#: src/btop_menu.cpp:683
+msgid "Format: \"device:speed\" separate disks with"
+msgstr ""
+
+#: src/btop_menu.cpp:684 src/btop_menu.cpp:731
+msgid "whitespace \" \"."
+msgstr ""
+
+#: src/btop_menu.cpp:686
+msgid "Example: \"/dev/sda:100, /dev/sdb:20\"."
+msgstr ""
+
+#: src/btop_menu.cpp:688
+msgid "If swap memory should be shown in memory box."
+msgstr ""
+
+#: src/btop_menu.cpp:692
+msgid "Show swap as a disk."
+msgstr ""
+
+#: src/btop_menu.cpp:694
+msgid "Ignores show_swap value above."
+msgstr ""
+
+#: src/btop_menu.cpp:695
+msgid "Inserts itself after first disk."
+msgstr ""
+
+#: src/btop_menu.cpp:697
+msgid "Filter out non physical disks."
+msgstr ""
+
+#: src/btop_menu.cpp:699
+msgid "Set this to False to include network disks,"
+msgstr ""
+
+#: src/btop_menu.cpp:700
+msgid "RAM disks and similar."
+msgstr ""
+
+#: src/btop_menu.cpp:704
+msgid "(Linux) Read disks list from /etc/fstab."
+msgstr ""
+
+#: src/btop_menu.cpp:706
+msgid "This also disables only_physical."
+msgstr ""
+
+#: src/btop_menu.cpp:710
+msgid "(Linux) Hide ZFS datasets in disks list."
+msgstr ""
+
+#: src/btop_menu.cpp:712
+msgid "Setting this to True will hide all datasets,"
+msgstr ""
+
+#: src/btop_menu.cpp:713
+msgid "and only show ZFS pools."
+msgstr ""
+
+#: src/btop_menu.cpp:715
+msgid "(IO stats will be calculated per-pool)"
+msgstr ""
+
+#: src/btop_menu.cpp:719
+msgid "(Linux) Type of available disk space."
+msgstr ""
+
+#: src/btop_menu.cpp:721
+msgid "Set to true to show how much disk space is"
+msgstr ""
+
+#: src/btop_menu.cpp:722
+msgid "available for privileged users."
+msgstr ""
+
+#: src/btop_menu.cpp:724
+msgid "Set to false to show available for normal"
+msgstr ""
+
+#: src/btop_menu.cpp:725
+msgid "users."
+msgstr ""
+
+#: src/btop_menu.cpp:727
+msgid "Optional filter for shown disks."
+msgstr ""
+
+#: src/btop_menu.cpp:729
+msgid "Should be full path of a mountpoint."
+msgstr ""
+
+#: src/btop_menu.cpp:730
+msgid "Separate multiple values with"
+msgstr ""
+
+#: src/btop_menu.cpp:733
+msgid "Only disks matching the filter will be shown."
+msgstr ""
+
+#: src/btop_menu.cpp:734
+msgid "Prepend [3mexclude=[23m to only show disks "
+msgstr ""
+
+#: src/btop_menu.cpp:735
+msgid "not matching the filter."
+msgstr ""
+
+#: src/btop_menu.cpp:737 src/btop_menu.cpp:751
+msgid "Examples:"
+msgstr ""
+
+#: src/btop_menu.cpp:738
+msgid "/boot /home/user"
+msgstr ""
+
+#: src/btop_menu.cpp:739
+msgid "exclude=/boot /home/user"
+msgstr ""
+
+#: src/btop_menu.cpp:741
+msgid "Optional custom display order for disks."
+msgstr ""
+
+#: src/btop_menu.cpp:743
+msgid "Full path of mountpoints separated"
+msgstr ""
+
+#: src/btop_menu.cpp:744
+msgid "by whitespace \" \"."
+msgstr ""
+
+#: src/btop_menu.cpp:745
+msgid "Use \"swap\" to position the swap entry."
+msgstr ""
+
+#: src/btop_menu.cpp:747
+msgid "Listed disks are shown first in the given"
+msgstr ""
+
+#: src/btop_menu.cpp:748
+msgid "order, remaining disks follow in their"
+msgstr ""
+
+#: src/btop_menu.cpp:749
+msgid "default order."
+msgstr ""
+
+#: src/btop_menu.cpp:752
+msgid "/ swap /home"
+msgstr ""
+
+#: src/btop_menu.cpp:753
+msgid "/mnt/data /"
+msgstr ""
+
+#: src/btop_menu.cpp:755
+msgid "(Linux) Count ZFS ARC as cached memory."
+msgstr ""
+
+#: src/btop_menu.cpp:757
+msgid "Add ZFS ARC used to cached memory and"
+msgstr ""
+
+#: src/btop_menu.cpp:758
+msgid "ZFS ARC available to available memory."
+msgstr ""
+
+#: src/btop_menu.cpp:759
+msgid "These are otherwise reported by the Linux"
+msgstr ""
+
+#: src/btop_menu.cpp:760
+msgid "kernel as used memory."
+msgstr ""
+
+#: src/btop_menu.cpp:766
+msgid "Graph symbol to use for graphs in net box."
+msgstr ""
+
+#: src/btop_menu.cpp:772
+msgid "Swap the positions of the upload and download"
+msgstr ""
+
+#: src/btop_menu.cpp:773
+msgid "graphs."
+msgstr ""
+
+#: src/btop_menu.cpp:775
+msgid "This allows for a more \"intuitive\" view"
+msgstr ""
+
+#: src/btop_menu.cpp:776
+msgid "with download being down, on the bottom."
+msgstr ""
+
+#: src/btop_menu.cpp:778
+msgid "Fixed network graph download value."
+msgstr ""
+
+#: src/btop_menu.cpp:780 src/btop_menu.cpp:786
+msgid "Value in Mebibits, default \"100\"."
+msgstr ""
+
+#: src/btop_menu.cpp:782 src/btop_menu.cpp:788
+msgid "Can be toggled with auto button."
+msgstr ""
+
+#: src/btop_menu.cpp:784
+msgid "Fixed network graph upload value."
+msgstr ""
+
+#: src/btop_menu.cpp:790
+msgid "Start in network graphs auto rescaling mode."
+msgstr ""
+
+#: src/btop_menu.cpp:792
+msgid "Ignores any values set above at start and"
+msgstr ""
+
+#: src/btop_menu.cpp:793
+msgid "rescales down to 10Kibibytes at the lowest."
+msgstr ""
+
+#: src/btop_menu.cpp:797
+msgid "Network scale sync."
+msgstr ""
+
+#: src/btop_menu.cpp:799
+msgid "Syncs the scaling for download and upload to"
+msgstr ""
+
+#: src/btop_menu.cpp:800
+msgid "whichever currently has the highest scale."
+msgstr ""
+
+#: src/btop_menu.cpp:804
+msgid "Network Interface."
+msgstr ""
+
+#: src/btop_menu.cpp:806
+msgid "Manually set the starting Network Interface."
+msgstr ""
+
+#: src/btop_menu.cpp:808
+msgid "Will otherwise automatically choose the NIC"
+msgstr ""
+
+#: src/btop_menu.cpp:809
+msgid "with the highest total download since boot."
+msgstr ""
+
+#: src/btop_menu.cpp:811
+msgid "Base 10 bitrate"
+msgstr ""
+
+#: src/btop_menu.cpp:813
+msgid "True:  Use SI prefixes for bitrates"
+msgstr ""
+
+#: src/btop_menu.cpp:814
+msgid "       (1000Kbps = 1Mbps)"
+msgstr ""
+
+#: src/btop_menu.cpp:815
+msgid "False: Use binary prefixes for bitrates"
+msgstr ""
+
+#: src/btop_menu.cpp:816
+msgid "       (1024Kibps = 1Mibps)"
+msgstr ""
+
+#: src/btop_menu.cpp:817
+msgid "Auto:  Use the General -> Base 10 Sizes"
+msgstr ""
+
+#: src/btop_menu.cpp:818
+msgid "       setting for bitrates"
+msgstr ""
+
+#: src/btop_menu.cpp:820
+msgid "True, False, or Auto"
+msgstr ""
+
+#: src/btop_menu.cpp:824
+msgid "Proc box location."
+msgstr ""
+
+#: src/btop_menu.cpp:826
+msgid "Show proc box on left side of screen"
+msgstr ""
+
+#: src/btop_menu.cpp:827
+msgid "instead of right."
+msgstr ""
+
+#: src/btop_menu.cpp:829
+msgid "Graph symbol to use for graphs in proc box."
+msgstr ""
+
+#: src/btop_menu.cpp:835
+msgid "Processes sorting option."
+msgstr ""
+
+#: src/btop_menu.cpp:837
+msgid "Possible values:"
+msgstr ""
+
+#: src/btop_menu.cpp:838
+msgid "\"pid\", \"program\", \"arguments\", \"threads\","
+msgstr ""
+
+#: src/btop_menu.cpp:839
+msgid "\"user\", \"memory\", \"cpu lazy\" and"
+msgstr ""
+
+#: src/btop_menu.cpp:840
+msgid "\"cpu direct\"."
+msgstr ""
+
+#: src/btop_menu.cpp:842
+msgid "\"cpu lazy\" updates top process over time."
+msgstr ""
+
+#: src/btop_menu.cpp:843
+msgid "\"cpu direct\" updates top process"
+msgstr ""
+
+#: src/btop_menu.cpp:844
+msgid "directly."
+msgstr ""
+
+#: src/btop_menu.cpp:846
+msgid "Reverse processes sorting order."
+msgstr ""
+
+#: src/btop_menu.cpp:850
+msgid "Processes tree view."
+msgstr ""
+
+#: src/btop_menu.cpp:852
+msgid "Set true to show processes grouped by"
+msgstr ""
+
+#: src/btop_menu.cpp:853
+msgid "parents with lines drawn between parent"
+msgstr ""
+
+#: src/btop_menu.cpp:854
+msgid "and child process."
+msgstr ""
+
+#: src/btop_menu.cpp:856
+msgid "Aggregate child's resources in parent."
+msgstr ""
+
+#: src/btop_menu.cpp:858
+msgid "In tree-view, include all child resources"
+msgstr ""
+
+#: src/btop_menu.cpp:859
+msgid "with the parent even while expanded."
+msgstr ""
+
+#: src/btop_menu.cpp:861
+msgid "Auto-collapse busy parents in tree view."
+msgstr ""
+
+#: src/btop_menu.cpp:863
+msgid "When entering tree mode, automatically"
+msgstr ""
+
+#: src/btop_menu.cpp:864
+msgid "collapse any process that has this many"
+msgstr ""
+
+#: src/btop_menu.cpp:865
+msgid "or more direct children."
+msgstr ""
+
+#: src/btop_menu.cpp:867
+msgid "Useful for hiding noisy multi-process apps"
+msgstr ""
+
+#: src/btop_menu.cpp:868
+msgid "like Chrome, Firefox or Electron."
+msgstr ""
+
+#: src/btop_menu.cpp:870
+msgid "Set to 0 to disable."
+msgstr ""
+
+#: src/btop_menu.cpp:872
+msgid "Min value: 0"
+msgstr ""
+
+#: src/btop_menu.cpp:873
+msgid "Max value: 10000"
+msgstr ""
+
+#: src/btop_menu.cpp:875
+msgid "Enable colors in process view."
+msgstr ""
+
+#: src/btop_menu.cpp:879
+msgid "Enable process view gradient fade."
+msgstr ""
+
+#: src/btop_menu.cpp:881
+msgid "Fades from top or current selection."
+msgstr ""
+
+#: src/btop_menu.cpp:882
+msgid "Max fade value is equal to current themes"
+msgstr ""
+
+#: src/btop_menu.cpp:883
+msgid "\"inactive_fg\" color value."
+msgstr ""
+
+#: src/btop_menu.cpp:885
+msgid "Process usage per core."
+msgstr ""
+
+#: src/btop_menu.cpp:887
+msgid "If process cpu usage should be of the core"
+msgstr ""
+
+#: src/btop_menu.cpp:888
+msgid "it's running on or usage of the total"
+msgstr ""
+
+#: src/btop_menu.cpp:889
+msgid "available cpu power."
+msgstr ""
+
+#: src/btop_menu.cpp:891
+msgid "If true and process is multithreaded"
+msgstr ""
+
+#: src/btop_menu.cpp:892
+msgid "cpu usage can reach over 100%."
+msgstr ""
+
+#: src/btop_menu.cpp:894
+msgid "Show memory as bytes in process list."
+msgstr ""
+
+#: src/btop_menu.cpp:896
+msgid "Will show percentage of total memory"
+msgstr ""
+
+#: src/btop_menu.cpp:897
+msgid "if False."
+msgstr ""
+
+#: src/btop_menu.cpp:899
+msgid "Cpu and Mem usage for dead processes"
+msgstr ""
+
+#: src/btop_menu.cpp:901
+msgid "Set true if process should preserve the cpu"
+msgstr ""
+
+#: src/btop_menu.cpp:902
+msgid "and memory usage of when it died while"
+msgstr ""
+
+#: src/btop_menu.cpp:903
+msgid "paused."
+msgstr ""
+
+#: src/btop_menu.cpp:905
+msgid "Show cpu graph for each process."
+msgstr ""
+
+#: src/btop_menu.cpp:909
+msgid "(Linux) Filter kernel processes from output."
+msgstr ""
+
+#: src/btop_menu.cpp:911
+msgid "Set to 'True' to filter out internal"
+msgstr ""
+
+#: src/btop_menu.cpp:912
+msgid "processes started by the Linux kernel."
+msgstr ""
+
+#: src/btop_menu.cpp:914
+msgid "Follow selected process with detailed view"
+msgstr ""
+
+#: src/btop_menu.cpp:916
+msgid "If set to 'True' then when opening the"
+msgstr ""
+
+#: src/btop_menu.cpp:917
+msgid "detailed view, the process will be"
+msgstr ""
+
+#: src/btop_menu.cpp:918
+msgid "followed in the list. Pressing enter"
+msgstr ""
+
+#: src/btop_menu.cpp:919
+msgid "again will close the detailed view"
+msgstr ""
+
+#: src/btop_menu.cpp:920
+msgid "and stop following the process."
+msgstr ""
+
+#: src/btop_menu.cpp:1775
+msgid "help"
+msgstr ""
+
+#: src/btop_menu.cpp:1799
+msgid "Key:"
+msgstr ""
+
+#: src/btop_menu.cpp:1799
+msgid "Description:"
+msgstr ""
