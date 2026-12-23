@@ -145,7 +145,8 @@ namespace Gpu {
 				 mem_used = true,
 				 pcie_txrx = true,
 				 encoder_utilization = true,
-				 decoder_utilization = true;
+				 decoder_utilization = true,
+				 fan_speed = false;
 	};
 
 	//* Per-device container for GPU info
@@ -160,6 +161,7 @@ namespace Gpu {
 		long long pwr_usage; // mW
 		long long pwr_max_usage = 255000;
 		long long pwr_state;
+		long long fan_speed = 0; // %
 
 		deque<long long> temp = {0};
 		long long temp_max = 110;

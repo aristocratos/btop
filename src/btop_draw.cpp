@@ -1071,6 +1071,12 @@ namespace Gpu {
 		auto& graph_symbol = (tty_mode ? "tty" : Config::getS("graph_symbol_gpu"));
 		auto& graph_bg = Symbols::graph_symbols.at((graph_symbol == "default" ? Config::getS("graph_symbol") + "_up" : graph_symbol + "_up")).at(6);
         auto single_graph = !Config::getB("gpu_mirror_graph");
+		//? Fan % and P-state suffix on the PWR line
+		const bool fan_shown = gpu.supported_functions.fan_speed;
+		const bool pstate_shown = gpu.supported_functions.pwr_state and gpu.pwr_state != 32;
+		//? Prefer "Fan: xx%", fall back to "F: xx%" if the power meter would become narrower than 10 chars
+		const bool fan_long = fan_shown and b_width - (12 + (pstate_shown ? 7 : 0) + 10) >= 10;
+
 		string out;
 		int height = gpu_b_height_offsets[index] + 4;
 		out.reserve(width * height);
@@ -1098,7 +1104,7 @@ namespace Gpu {
 			if (gpu.supported_functions.temp_info)
 				temp_graph = Draw::Graph{6, 1, "temp", gpu.temp, graph_symbol, false, false, gpu.temp_max, -23};
 			if (gpu.supported_functions.pwr_usage)
-				pwr_meter = Draw::Meter{b_width - (gpu.supported_functions.pwr_state and gpu.pwr_state != 32 ? 25 : 12), "cached"};
+				pwr_meter = Draw::Meter{b_width - (12 + (pstate_shown ? 7 : 0) + (fan_shown ? (fan_long ? 10 : 8) : 0)), "cached"};
 			if (gpu.supported_functions.mem_utilization)
 				mem_util_graph = Draw::Graph{b_width/2 - 1, 2, "free", gpu.mem_utilization_percent, graph_symbol, 0, 0, 100, 4}; // offset so the graph isn't empty at 0-5% utilization
 			if (gpu.supported_functions.mem_used and gpu.supported_functions.mem_total)
@@ -1141,8 +1147,14 @@ namespace Gpu {
 			out += Mv::to(b_y + rows_used, b_x + 1) + Theme::c("main_fg") + Fx::b + "PWR " + pwr_meter(safeVal(gpu.gpu_percent, "gpu-pwr-totals"s).back())
 				+ Theme::g("cached").at(clamp(safeVal(gpu.gpu_percent, "gpu-pwr-totals"s).back(), 0ll, 100ll))
 				+ fmt::format("{:>5.{}f}", gpu.pwr_usage / 1000.0, gpu.pwr_usage < 10'000 ? 2 : gpu.pwr_usage < 100'000 ? 1 : 0) + Theme::c("main_fg") + 'W';
-			if (gpu.supported_functions.pwr_state and gpu.pwr_state != 32) // NVML_PSTATE_UNKNOWN; unsupported or non-nvidia card
-				out += std::string(" P-state: ") + (gpu.pwr_state > 9 ? "" : " ") + 'P' + Theme::g("cached").at(clamp(gpu.pwr_state, 0ll, 100ll)) + to_string(gpu.pwr_state);
+			if (fan_shown) {
+				const string fan_val = to_string(gpu.fan_speed) + '%';
+				//? Padded to fixed width so the P-state value below stays aligned with the box edge
+				out += (fan_long ? std::string(" Fan: ") : std::string(" F: ")) + Theme::g("cached").at(clamp(gpu.fan_speed, 0ll, 100ll))
+					+ fan_val + Theme::c("main_fg") + std::string(clamp(4 - (int)fan_val.size(), 0, 4), ' ');
+			}
+			if (pstate_shown) // NVML_PSTATE_UNKNOWN; unsupported or non-nvidia card
+				out += std::string(" P: ") + (gpu.pwr_state > 9 ? "" : " ") + 'P' + Theme::g("cached").at(clamp(gpu.pwr_state, 0ll, 100ll)) + to_string(gpu.pwr_state);
 			rows_used++;
 		}
 

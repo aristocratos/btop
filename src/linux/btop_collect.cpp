@@ -186,6 +186,7 @@ namespace Gpu {
 		#define NVML_TEMPERATURE_GPU                 0
 		#define NVML_PCIE_UTIL_TX_BYTES              0
 		#define NVML_PCIE_UTIL_RX_BYTES              1
+		#define NVML_GPU_FAN_SENSOR_0                0
 
 		typedef void* nvmlDevice_t; // we won't be accessing any of the underlying struct's properties, so this is fine
 		typedef int nvmlReturn_t, // enums are basically ints
@@ -216,6 +217,8 @@ namespace Gpu {
 		nvmlReturn_t (*nvmlDeviceGetPcieThroughput)(nvmlDevice_t, nvmlPcieUtilCounter_t, unsigned int*);
 		nvmlReturn_t (*nvmlDeviceGetEncoderUtilization)(nvmlDevice_t, unsigned int*, unsigned int*);
 		nvmlReturn_t (*nvmlDeviceGetDecoderUtilization)(nvmlDevice_t, unsigned int*, unsigned int*);
+		nvmlReturn_t (*nvmlDeviceGetFanSpeed)(nvmlDevice_t, unsigned int*);
+		nvmlReturn_t (*nvmlDeviceGetFanSpeed_v2)(nvmlDevice_t, unsigned int, unsigned int*);
 
 		//? Data
 		void* nvml_dl_handle;
@@ -1301,6 +1304,11 @@ namespace Gpu {
 			LOAD_SYM(nvmlDeviceGetEncoderUtilization);
 			LOAD_SYM(nvmlDeviceGetDecoderUtilization);
 
+			//? Fan speed symbols are optional: nvmlDeviceGetFanSpeed_v2 requires driver 465.xx, legacy call is the fallback
+			nvmlDeviceGetFanSpeed = (decltype(nvmlDeviceGetFanSpeed))dlsym(nvml_dl_handle, "nvmlDeviceGetFanSpeed");
+			nvmlDeviceGetFanSpeed_v2 = (decltype(nvmlDeviceGetFanSpeed_v2))dlsym(nvml_dl_handle, "nvmlDeviceGetFanSpeed_v2");
+			dlerror();
+
             #undef LOAD_SYM
 
 			//? Function calls
@@ -1359,6 +1367,8 @@ namespace Gpu {
 						gpus[i].supported_functions = {false, false, false, false, false, false, false, false, false, false};
     					continue;
         			}
+
+					gpus[i].supported_functions.fan_speed = (nvmlDeviceGetFanSpeed_v2 != nullptr or nvmlDeviceGetFanSpeed != nullptr);
 
 					//? Device name
 					char name[NVML_DEVICE_NAME_BUFFER_SIZE];
@@ -1471,8 +1481,20 @@ namespace Gpu {
     				if (result != NVML_SUCCESS) {
 						Logger::warning("NVML: Failed to get GPU power state: {}", nvmlErrorString(result));
 						if constexpr(is_init) gpus_slice[i].supported_functions.pwr_state = false;
-    				} else gpus_slice[i].pwr_state = static_cast<int>(pState);
+    					} else gpus_slice[i].pwr_state = static_cast<int>(pState);
     			}
+
+				//? GPU fan speed
+				if (gpus_slice[i].supported_functions.fan_speed) {
+					unsigned int fan;
+					result = (nvmlDeviceGetFanSpeed_v2 != nullptr)
+						? nvmlDeviceGetFanSpeed_v2(devices[i], NVML_GPU_FAN_SENSOR_0, &fan)
+						: nvmlDeviceGetFanSpeed(devices[i], &fan);
+					if (result != NVML_SUCCESS) {
+						Logger::warning("NVML: Failed to get GPU fan speed: {}", nvmlErrorString(result));
+						if constexpr(is_init) gpus_slice[i].supported_functions.fan_speed = false;
+					} else gpus_slice[i].fan_speed = (long long)fan;
+				}
 
 				// nvTimer.stop_rename_reset("Nv temp");
     			//? GPU temperature
