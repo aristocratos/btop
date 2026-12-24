@@ -493,8 +493,9 @@ namespace Draw {
 	Graph::Graph(int width, int height, const string& color_gradient,
 				 const deque<long long>& data, const string& symbol,
 				 bool invert, bool no_zero, long long max_value, long long offset)
-	: width(width), height(height), color_gradient(color_gradient),
+	: width(max(0, width)), height(max(0, height)), color_gradient(color_gradient),
 	  invert(invert), no_zero(no_zero), offset(offset) {
+		if (this->width <= 0 or this->height <= 0) return;
 		if (Config::getB("tty_mode") or symbol == "tty") this->symbol = "tty";
 		else if (symbol != "default") this->symbol = symbol;
 		else this->symbol = Config::getS("graph_symbol");
@@ -503,23 +504,23 @@ namespace Draw {
 		if (max_value == 0 and offset > 0) max_value = 100;
 		this->max_value = max_value;
 		const int value_width = (tty_mode ? data.size() : ceil((double)data.size() / 2));
-		int data_offset = (value_width > width) ? data.size() - width * (tty_mode ? 1 : 2) : 0;
+		int data_offset = (value_width > this->width) ? data.size() - this->width * (tty_mode ? 1 : 2) : 0;
 
 		if (not tty_mode and (data.size() - data_offset) % 2 != 0) {
 			data_offset--;
 		}
 
 		//? Populate the two switching graph vectors and fill empty space if data size < width
-		for (const int& i : iota(0, height * 2)) {
+		for (const int& i : iota(0, this->height * 2)) {
 			if (tty_mode and i % 2 != current) continue;
-			graphs[(i % 2 != 0)].push_back((value_width < width) ? ((height == 1) ? Mv::r(1) : " "s) * (width - value_width) : "");
+			graphs[(i % 2 != 0)].push_back((value_width < this->width) ? ((this->height == 1) ? Mv::r(1) : " "s) * (this->width - value_width) : "");
 		}
 		if (data.size() == 0) return;
 		this->_create(data, data_offset);
 	}
 
 	string& Graph::operator()(const deque<long long>& data, bool data_same) {
-		if (data_same) return out;
+		if (data_same or height <= 0 or width <= 0 or graphs.at(current).empty()) return out;
 
 		//? Make room for new characters on graph
 		if (not tty_mode) current = not current;
@@ -616,8 +617,8 @@ namespace Cpu {
 		//* Redraw elements not needed to be updated every cycle
 		if (redraw) {
 			mid_line = (not single_graph and graph_up_field != graph_lo_field);
-			graph_up_height = (single_graph ? height - 2 : ceil((double)(height - 2) / 2) - (mid_line and height % 2 != 0));
-			graph_low_height = height - 2 - graph_up_height - mid_line;
+			graph_up_height = max(0, (int)(single_graph ? height - 2 : ceil((double)(height - 2) / 2) - (mid_line and height % 2 != 0)));
+			graph_low_height = max(0, height - 2 - graph_up_height - mid_line);
 			const int button_y = cpu_bottom ? y + height - 1 : y;
 			const bool is_proc_focused = (Config::getB("follow_process") and Config::getI("followed_pid") == Config::getI("detailed_pid")) or Config::getI("proc_selected") > 0;
 			const bool is_proc_focused_and_in_tree = is_proc_focused and Config::getB("proc_tree");
