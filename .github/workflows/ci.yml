@@ -94,7 +94,7 @@ jobs:
       - name: Build
         run: make
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: btop
           path: bin/btop
@@ -103,7 +103,7 @@ jobs:
   linux-gpu:
     name: Linux GPU
     runs-on: ubuntu-26.04
-    container: alpine:3.24.2@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+    container: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
     needs: changes
     if: needs.changes.outputs.linux == 'true' || needs.changes.outputs.shared == 'true'
     env:
@@ -122,7 +122,7 @@ jobs:
       - name: Build
         run: make GPU_SUPPORT=true
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: btop
           path: bin/btop
@@ -149,7 +149,7 @@ jobs:
           export CXX="$(brew --prefix gcc@16)/bin/g++-16"
           make
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: btop
           path: bin/btop
@@ -178,7 +178,7 @@ jobs:
           persist-credentials: false
 
       - name: Enter VM
-        uses: vmactions/freebsd-vm@a2f9a41fa97f6848b8c3b791087dfcdaa5b473ff # v1.5.8
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
           arch: x86_64
           release: "15.1"
@@ -194,7 +194,7 @@ jobs:
             fi
             gmake
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: btop
           path: bin/btop
@@ -212,16 +212,16 @@ jobs:
           persist-credentials: false
 
       - name: Enter VM
-        uses: vmactions/openbsd-vm@5f7b2c933b8846a138361d6843c52af4bef5d945 # v1.4.8
+        uses: vmactions/openbsd-vm@f1ca8bc8ecc5b6ef7218e5b914836e067e1546d3 # v1.4.9
         with:
           arch: x86_64
-          release: "7.9"
+          release: "8.0"
           envs: "STATIC STRIP"
           run: |
             pkg_add coreutils gmake
             gmake
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: btop
           path: bin/btop
@@ -239,18 +239,18 @@ jobs:
           persist-credentials: false
 
       - name: Enter VM
-        uses: vmactions/netbsd-vm@c8a0d7ddb84619a7a8cc4e652efa7950b3fd9f92 # v1.5.2
+        uses: vmactions/netbsd-vm@5957cf330aef2e6ddc63c604364c99ce2e02b91d # v1.5.3
         with:
           arch: x86_64
           release: "11.0"
           envs: "STATIC STRIP"
           run: |
             pkg_add -u pkgin
-            pkgin -y install coreutils gcc15 gmake
-            export CXX="/usr/pkg/gcc15/bin/g++"
+            pkgin -y install coreutils gcc14 gmake
+            export CXX="/usr/pkg/gcc14/bin/g++"
             gmake
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: btop
           path: bin/btop
