@@ -2136,15 +2136,16 @@ namespace Proc {
 				out += string(max(0, width_left), ' ') + Mv::to(y+2+lc, x+2+tree_size);
 			}
 			//? Common end of line
-			string cpu_str = fmt::format("{:.2f}", p.cpu_p);
-			if (p.cpu_p < 10 or (p.cpu_p >= 100 and p.cpu_p < 1000)) cpu_str.resize(3);
-			else if (p.cpu_p >= 10'000) {
-				cpu_str = fmt::format("{:.2f}", p.cpu_p / 1000);
-				cpu_str.resize(3);
-				if (cpu_str.ends_with('.')) cpu_str.pop_back();
-				cpu_str += "k";
-			}
-			string mem_str = (mem_bytes ? floating_humanizer(p.mem, true) : "");
+			string cpu_str = fmt::format("{:>4.{}f}", p.cpu_p,
+                           p.cpu_p < 9.995f ? 2 : p.cpu_p < 99.95f ? 1 : 0);
+
+                        if (p.cpu_p >= 10'000) {
+                        cpu_str = fmt::format("{:.2f}", p.cpu_p / 1000);
+                        cpu_str.resize(3);
+                        if (cpu_str.ends_with('.')) cpu_str.pop_back();
+                        cpu_str += "k";
+                         }
+                        string mem_str = (mem_bytes ? floating_humanizer(p.mem, true) : "");
 			if (not mem_bytes) {
 				double mem_p = clamp((double)p.mem * 100 / totalMem, 0.0, 100.0);
 				mem_str = mem_p < 0.01 ? "0" : fmt::format("{:.1f}", mem_p);
