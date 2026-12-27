@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <array>
+#include <clocale>
 #include <iostream>
 #include <vector>
 
@@ -23,6 +24,28 @@ TEST(tools, string_split) {
 		auto expected = std::vector<std::string> { "f", "b", "  ", "h", "  barb", "  b", "  bazb" };
 		EXPECT_EQ(actual, expected);
 	}
+}
+
+TEST(tools, replace_ascii_control) {
+	//? C0 controls, DEL and raw C1 bytes are replaced in the single byte fallback
+	EXPECT_EQ(Tools::replace_ascii_control(""), "");
+	EXPECT_EQ(Tools::replace_ascii_control("btop"), "btop");
+	EXPECT_EQ(Tools::replace_ascii_control("a\x1b[2Jb\x07"), "a [2Jb ");
+	EXPECT_EQ(Tools::replace_ascii_control("a\x7f\x9b" "2J", '?'), "a??2J");
+
+	const auto old_locale = std::string { std::setlocale(LC_ALL, nullptr) };
+	if (std::setlocale(LC_ALL, "C.UTF-8") == nullptr and std::setlocale(LC_ALL, "en_US.UTF-8") == nullptr) {
+		std::setlocale(LC_ALL, old_locale.c_str());
+		GTEST_SKIP() << "No UTF-8 locale available";
+	}
+	//? C0 controls, DEL and UTF-8 encoded C1 controls (U+0080-U+009F) are replaced
+	EXPECT_EQ(Tools::replace_ascii_control("x\x1b]0;title\x07y"), "x ]0;title y");
+	EXPECT_EQ(Tools::replace_ascii_control("d\x7f" "d"), "d d");
+	EXPECT_EQ(Tools::replace_ascii_control("c\xc2\x9b" "2Jc"), "c 2Jc");
+	EXPECT_EQ(Tools::replace_ascii_control("c\xc2\x80\xc2\x9f" "c", '?'), "c??c");
+	//? Valid UTF-8 is kept intact
+	EXPECT_EQ(Tools::replace_ascii_control("caf\xc3\xa9 \xc2\xa0\xe6\x97\xa5\xe6\x9c\xac \xf0\x9f\x98\x80"), "caf\xc3\xa9 \xc2\xa0\xe6\x97\xa5\xe6\x9c\xac \xf0\x9f\x98\x80");
+	std::setlocale(LC_ALL, old_locale.c_str());
 }
 
 struct HumanizerCase {

@@ -3348,6 +3348,8 @@ namespace Proc {
 					pread.close();
 					//? Check for whitespace characters in name and set offset to get correct fields from stat file
 					new_proc.name_offset = rng::count(new_proc.name, ' ');
+					//? Process names are set by the process itself, replace control characters to avoid terminal escape injection
+					new_proc.name = replace_ascii_control(new_proc.name);
 
 					pread.open(d.path() / "cmdline");
 					if (not pread.good()) continue;
@@ -3361,6 +3363,7 @@ namespace Proc {
 					}
 					pread.close();
 					if (not new_proc.cmd.empty()) new_proc.cmd.pop_back();
+					new_proc.cmd = replace_ascii_control(new_proc.cmd);
 
 					pread.open(d.path() / "status");
 					if (not pread.good()) continue;

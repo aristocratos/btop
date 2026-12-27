@@ -217,7 +217,11 @@ namespace Tools {
 		const char* str_data = &str.data()[0];
 		size_t w_len = 1 + std::mbstowcs(nullptr, str_data, 0);
 		if (w_len <= 1)	{
-			std::ranges::for_each(str, [&replacement](char& c) { if (c < 0x20) c = replacement; });
+			//? Not a valid multibyte string in the current locale, check single bytes, 0x80-0x9f can be read as 8-bit C1 controls
+			std::ranges::for_each(str, [&replacement](char& c) {
+				const auto byte = static_cast<unsigned char>(c);
+				if (byte < 0x20 or (byte >= 0x7f and byte <= 0x9f)) c = replacement;
+			});
 			return str;
 		}
 		vector<wchar_t> w_str(w_len);
@@ -225,7 +229,8 @@ namespace Tools {
 		for (size_t i = 0; i < w_str.size() - 1; i++) {
 			if (widechar_wcwidth(w_str[i]) > 1)
 				continue;
-			if (w_str[i] < 0x20)
+			//? C0 controls, DEL and C1 controls (U+0080-U+009F)
+			if (w_str[i] < 0x20 or (w_str[i] >= 0x7f and w_str[i] <= 0x9f))
 				w_str[i] = replacement;
 		}
 		size_t bytes = std::wcstombs(nullptr, w_str.data(), 0);

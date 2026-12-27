@@ -1861,6 +1861,9 @@ namespace Proc {
 							new_proc.cmd.resize(1000);
 							new_proc.cmd.shrink_to_fit();
 						}
+						//? Process names are set by the process itself, replace control characters to avoid terminal escape injection
+						new_proc.name = replace_ascii_control(new_proc.name);
+						new_proc.cmd = replace_ascii_control(new_proc.cmd);
 						new_proc.ppid = kproc.kp_eproc.e_ppid;
 						new_proc.cpu_s = kproc.kp_proc.p_starttime.tv_sec * 1'000'000 + kproc.kp_proc.p_starttime.tv_usec;
 						struct passwd *pwd = getpwuid(kproc.kp_eproc.e_ucred.cr_uid);
