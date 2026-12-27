@@ -132,7 +132,7 @@ jobs:
           persist-credentials: false
 
       - name: Enter VM
-        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
           arch: x86_64
           release: "15.1"
@@ -158,7 +158,7 @@ jobs:
         uses: vmactions/openbsd-vm@f1ca8bc8ecc5b6ef7218e5b914836e067e1546d3 # v1.4.9
         with:
           arch: x86_64
-          release: "7.9"
+          release: "8.0"
           copyback: false
           envs: "CMAKE_BUILD_TYPE CMAKE_COLOR_DIAGNOSTICS CMAKE_GENERATOR"
           run: |

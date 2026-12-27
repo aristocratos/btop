@@ -440,7 +440,7 @@ See [GPU compatibility](#gpu-compatibility) section for more about compiling wit
 	```
 * **NetBSD**
 	```sh
-	pkg_add btop
+	pkgin install btop
 	```
 
 
