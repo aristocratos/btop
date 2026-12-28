@@ -1752,9 +1752,9 @@ namespace Proc {
 			}
 
 			if (can_follow) {
-				const int list_middle = select_max % 2 == 0 ? select_max / 2 : select_max / 2 + 1;
-				start = max(0, loc - list_middle);
-				followed = loc < list_middle ? loc : start > numpids - select_max ? select_max - numpids + loc : list_middle;
+				const int list_middle = select_max / 2 + (select_max % 2);
+				start = clamp(loc - list_middle, 0, max(0, numpids - select_max));
+				followed = loc - start;
 				if (restore_detailed_pid == 0) {
 					Config::set("proc_followed", followed);
 					Config::set("should_selection_return_to_followed", should_selection_return_to_followed = true);
