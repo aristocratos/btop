@@ -119,6 +119,7 @@ namespace Global {
 	atomic<bool> quitting (false);
 	atomic<bool> should_quit (false);
 	atomic<bool> should_sleep (false);
+	atomic<bool> should_resume (false);
 	atomic<bool> _runner_started (false);
 	atomic<bool> init_conf (false);
 	atomic<bool> reload_conf (false);
@@ -267,12 +268,6 @@ static void _sleep() {
 	std::raise(SIGSTOP);
 }
 
-//* Handler for SIGCONT; re-initialize terminal and force a resize event
-static void _resume() {
-	Term::init();
-	term_resize(true);
-}
-
 static void _exit_handler() {
 	clean_quit(-1);
 }
@@ -305,7 +300,9 @@ static void _signal_handler(const int sig) {
 			}
 			break;
 		case SIGCONT:
-			_resume();
+			Global::should_resume = true;
+			Global::resized = true;
+			Input::interrupt();
 			break;
 		case SIGWINCH:
 			Global::resized = true;
@@ -1128,6 +1125,11 @@ static auto configure_tty_mode(std::optional<bool> force_tty) {
 				Theme::setTheme();
 				Draw::banner_gen(0, 0, false, true);
 				Global::resized = true;
+			}
+
+			//? Resume from SIGCONT (must run in main thread, not signal handler)
+			if (Global::should_resume.exchange(false)) {
+				Term::init();
 			}
 
 			//? Make sure terminal size hasn't changed (in case of SIGWINCH not working properly)
