@@ -24,6 +24,7 @@ tab-size = 4
 #include <fstream>
 #include <future>
 #include <iterator>
+#include <map>
 #include <numeric>
 #include <optional>
 #include <ranges>
@@ -168,6 +169,8 @@ namespace Cpu {
 	std::unordered_map<string, Sensor> found_sensors;
 	string cpu_sensor;
 	vector<string> core_sensors;
+	//* (package id, core id) of coretemp "Core N" sensors, used for exact core mapping on Intel systems
+	std::unordered_map<string, std::pair<int, int>> core_sensor_ids;
 	std::unordered_map<int, int> core_mapping;
 }
 
@@ -537,8 +540,26 @@ namespace Cpu {
 			}
 			//? Scan any found directories for temperature sensors
 			if (not search_paths.empty()) {
+				core_sensor_ids.clear();
 				for (const auto& path : search_paths) {
 					const string pname = readfile(path / "name", path.filename());
+
+					//? coretemp exposes one hwmon device per package, all with identical "Core N" labels,
+					//? so find the package id of this device to keep the sensors of each package apart
+					int package_id = -1;
+					if (pname == "coretemp") {
+						std::error_code ec;
+						for (const auto& file : fs::directory_iterator(path, ec)) {
+							const string filename = file.path().filename();
+							if (not filename.starts_with("temp") or not filename.ends_with("_label")) continue;
+							const string label = readfile(file.path());
+							if (label.starts_with("Package id ")) {
+								try { package_id = std::stoi(label.substr(11)); } catch (...) {}
+								break;
+							}
+						}
+					}
+
 					for (const auto & file : fs::directory_iterator(path)) {
 						const string file_suffix = "input";
 						const int file_id = atoi(file.path().filename().c_str() + 4); // skip "temp" prefix
@@ -550,7 +571,9 @@ namespace Cpu {
 
 						const string basepath = file_path.erase(file_path.find(file_suffix), file_suffix.length());
 						const string label = readfile(fs::path(basepath + "label"), "temp" + to_string(file_id));
-						const string sensor_name = pname + "/" + label;
+						//? Prefix non-zero packages to avoid key collisions while keeping single-socket names unchanged
+						const bool is_package_core = package_id >= 0 and label.starts_with("Core ");
+						const string sensor_name = pname + "/" + (is_package_core and package_id > 0 ? fmt::format("Package id {} ", package_id) : "") + label;
 						const int64_t temp = stol(readfile(fs::path(basepath + "input"), "0")) / 1000;
 						const int64_t crit = stol(readfile(fs::path(basepath + "crit"), "95000")) / 1000;
 
@@ -563,6 +586,9 @@ namespace Cpu {
 						else if (label.starts_with("Core") or label.starts_with("Tccd")) {
 							got_coretemp = true;
 							if (not v_contains(core_sensors, sensor_name)) core_sensors.push_back(sensor_name);
+							if (is_package_core) {
+								try { core_sensor_ids[sensor_name] = {package_id, std::stoi(label.substr(5))}; } catch (...) {}
+							}
 						}
 					}
 				}
@@ -768,12 +794,19 @@ namespace Cpu {
 		if (cpuinfo.good()) {
 			int cpu{};
 			int core{};
+			int package{};
 			int max_core{};
 			std::unordered_map<int, int> cpu_to_core;
+			std::unordered_map<int, int> cpu_to_package;
 			for (string instr; cpuinfo >> instr;) {
 				if (instr == "processor") {
 					cpuinfo.ignore(SSmax, ':');
 					cpuinfo >> cpu;
+				}
+				else if (instr == "physical") {
+					cpuinfo.ignore(SSmax, ':');
+					if (cpuinfo >> package) cpu_to_package[cpu] = package;
+					else cpuinfo.clear();
 				}
 				else if (instr.starts_with("core")) {
 					cpuinfo.ignore(SSmax, ':');
@@ -783,6 +816,30 @@ namespace Cpu {
 				}
 				cpuinfo.ignore(SSmax, '\n');
 			}
+
+			//? Map by (physical id, core id) only when every CPU matches a "Core <core id>" sensor;
+			//? otherwise fall back to proportional mapping (e.g. AMD Tccd or systems without coretemp)
+			if (not core_sensor_ids.empty() and not cpu_to_core.empty()) {
+				std::map<std::pair<int, int>, int> id_to_index;
+				for (int i = 0; i < num_sensors; i++) {
+					if (const auto it = core_sensor_ids.find(core_sensors.at(i)); it != core_sensor_ids.end()) {
+						id_to_index[it->second] = i;
+					}
+				}
+				std::unordered_map<int, int> exact_map;
+				for (const auto& [cpu_id, core_id] : cpu_to_core) {
+					const auto pkg_it = cpu_to_package.find(cpu_id);
+					const int pkg_id = (pkg_it != cpu_to_package.end()) ? pkg_it->second : 0;
+					const auto it = id_to_index.find({pkg_id, core_id});
+					if (it == id_to_index.end()) break;
+					exact_map[cpu_id] = it->second;
+				}
+				if (exact_map.size() == cpu_to_core.size()) {
+					core_map = std::move(exact_map);
+					cpu_to_core.clear();
+				}
+			}
+
 			if (not cpu_to_core.empty())
 				//? Divide core ID space evenly across sensors (handles AMD multi-CCD, e.g. 5950x: IDs 0-7 -> Tccd1, 8-15 -> Tccd2)
 				for (const auto& [cpu_id, core_id] : cpu_to_core) {
@@ -1029,28 +1086,64 @@ namespace Cpu {
 		return {percent, watts, seconds, status};
 	}
 
-	long long get_cpuConsumptionUJoules()
-	{
-		long long consumption = -1;
-		const auto rapl_power_usage_path = "/sys/class/powercap/intel-rapl:0/energy_uj";
-		std::ifstream file(rapl_power_usage_path);
-		if(file.good())
-		{
-			file >> consumption;
+	//* RAPL package domains, one per CPU package (socket); sub-domains (intel-rapl:N:M) and psys are skipped
+	struct rapl_domain {
+		fs::path energy;
+		long long max_range{};
+		long long previous{-1};
+		long long current{-1};
+	};
+
+	static vector<rapl_domain> get_rapl_domains() {
+		vector<rapl_domain> domains;
+		const fs::path powercap {"/sys/class/powercap"};
+		std::error_code ec;
+		if (not fs::exists(powercap, ec)) return domains;
+		for (const auto& dir : fs::directory_iterator(powercap, ec)) {
+			const string dirname = dir.path().filename();
+			if (not dirname.starts_with("intel-rapl:") or dirname.find(':', 11) != string::npos) continue;
+			if (not readfile(dir.path() / "name").starts_with("package")) continue;
+			long long max_range{};
+			try { max_range = stoll(readfile(dir.path() / "max_energy_range_uj", "0")); } catch (...) {}
+			domains.push_back({dir.path() / "energy_uj", max_range});
 		}
-		return consumption;
+		rng::sort(domains, [](const auto& a, const auto& b) { return a.energy < b.energy; });
+		return domains;
+	}
+
+	//* Energy used by all CPU packages since the previous call, in microjoules, -1 if not readable
+	static long long get_cpuConsumptionUJoules(vector<rapl_domain>& domains) {
+		for (auto& domain : domains) {
+			long long reading = -1;
+			std::ifstream file(domain.energy);
+			if (not file.good() or not (file >> reading) or reading < 0) return -1;
+			domain.current = reading;
+		}
+		long long total = 0;
+		for (auto& domain : domains) {
+			if (domain.previous >= 0) {
+				long long delta = domain.current - domain.previous;
+				//? energy_uj wraps around at max_energy_range_uj
+				if (delta < 0 and domain.max_range > 0) delta += domain.max_range;
+				total += std::max(delta, 0LL);
+			}
+			domain.previous = domain.current;
+		}
+		return total;
 	}
 
 	float get_cpuConsumptionWatts()
 	{
-		static long long previous_usage = 0;
+		static vector<rapl_domain> domains;
 		static long long previous_timestamp = 0;
 
-		if (previous_usage == 0)
+		if (previous_timestamp == 0)
 		{
-			previous_usage = get_cpuConsumptionUJoules();
+			domains = get_rapl_domains();
+			//? Require at least one non-zero counter so stubbed VM RAPL MSRs (stuck at 0) do not show 0 W
+			supports_watts = (not domains.empty() and get_cpuConsumptionUJoules(domains) >= 0
+				and rng::any_of(domains, [](const auto& d) { return d.previous > 0; }));
 			previous_timestamp = get_monotonicTimeUSec();
-			supports_watts = (previous_usage > 0);
 			return 0;
 		}
 
@@ -1060,12 +1153,14 @@ namespace Cpu {
 		}
 
 		auto current_timestamp = get_monotonicTimeUSec();
-		auto current_usage = get_cpuConsumptionUJoules();
+		if (current_timestamp <= previous_timestamp) return -1;
 
-		auto watts = (float)(current_usage - previous_usage) / (float)(current_timestamp - previous_timestamp);
+		auto used = get_cpuConsumptionUJoules(domains);
+		if (used < 0) return -1;
+
+		auto watts = (float)used / (float)(current_timestamp - previous_timestamp);
 
 		previous_timestamp = current_timestamp;
-		previous_usage = current_usage;
 
 		return watts;
 	}
