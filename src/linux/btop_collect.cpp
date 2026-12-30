@@ -763,46 +763,70 @@ namespace Cpu {
 
 		const int num_sensors = core_sensors.size();
 
-		//? Try to get core mapping from /proc/cpuinfo
+		//? Get core id and package id of each cpu from /proc/cpuinfo, offline cpus are not listed
+		std::unordered_map<int, int> cpu_to_core;
+		std::unordered_set<int> packages;
+		int max_core{};
 		ifstream cpuinfo(Shared::procPath / "cpuinfo");
 		if (cpuinfo.good()) {
 			int cpu{};
 			int core{};
-			int max_core{};
-			std::unordered_map<int, int> cpu_to_core;
+			int package{};
 			for (string instr; cpuinfo >> instr;) {
 				if (instr == "processor") {
 					cpuinfo.ignore(SSmax, ':');
 					cpuinfo >> cpu;
 				}
+				else if (instr == "physical") {
+					cpuinfo.ignore(SSmax, ':');
+					if (cpuinfo >> package) packages.insert(package);
+				}
 				else if (instr.starts_with("core")) {
 					cpuinfo.ignore(SSmax, ':');
-					cpuinfo >> core;
-					cpu_to_core[cpu] = core;
-					max_core = std::max(max_core, core);
+					if (cpuinfo >> core and core >= 0) {
+						cpu_to_core[cpu] = core;
+						max_core = std::max(max_core, core);
+					}
 				}
+				cpuinfo.clear();
 				cpuinfo.ignore(SSmax, '\n');
 			}
-			if (not cpu_to_core.empty())
-				//? Divide core ID space evenly across sensors (handles AMD multi-CCD, e.g. 5950x: IDs 0-7 -> Tccd1, 8-15 -> Tccd2)
-				for (const auto& [cpu_id, core_id] : cpu_to_core) {
-					core_map[cpu_id] = core_id * num_sensors / (max_core + 1);
-				}
 		}
 
-		//? If core mapping from cpuinfo was incomplete try to guess remainder, if missing completely, map 0-0 1-1 2-2 etc.
-		if (cmp_less(core_map.size(), Shared::coreCount)) {
-			if (Shared::coreCount % 2 == 0 and (long)core_map.size() == Shared::coreCount / 2) {
-				//? SMT siblings mirror their first half of cores.
-				for (int i = 0; i < Shared::coreCount / 2; i++) {
-					core_map[Shared::coreCount / 2 + i] = core_map.count(i) ? core_map.at(i) : (i % num_sensors);
-				}
+		//? Intel coretemp labels each sensor "Core <core id>", core ids can have gaps (hybrid cpus, many Xeons).
+		//? Skipped with multiple packages since core ids and sensor names repeat across packages.
+		std::unordered_map<int, int> labelled_cores;
+		if (packages.size() <= 1) {
+			for (int i = 0; i < num_sensors; i++) {
+				const string_view name = core_sensors.at(i);
+				const string_view label = name.substr(name.find('/') + 1);
+				if (not label.starts_with("Core ")) continue;
+				int core{};
+				const auto [end, error] = std::from_chars(label.data() + 5, label.data() + label.size(), core);
+				if (error == std::errc() and end == label.data() + label.size()) labelled_cores.emplace(core, i);
 			}
-			else {
-				core_map.clear();
-				for (int i = 0; i < Shared::coreCount; i++) {
+		}
+
+		for (const auto& [cpu_id, core_id] : cpu_to_core) {
+			if (labelled_cores.contains(core_id))
+				core_map[cpu_id] = labelled_cores.at(core_id);
+			else
+				//? Divide core ID space evenly across sensors (handles AMD multi-CCD, e.g. 5950x: IDs 0-7 -> Tccd1, 8-15 -> Tccd2)
+				core_map[cpu_id] = static_cast<long long>(core_id) * num_sensors / (static_cast<long long>(max_core) + 1);
+		}
+
+		//? Guess cpus missing from cpuinfo without changing the known ones: SMT siblings mirror the first half of cpus,
+		//? otherwise map 0-0 1-1 2-2 etc. scaled to the number of sensors. Not done with labelled sensors, since a cpu
+		//? missing from cpuinfo is offline and coretemp has removed its sensor.
+		if (labelled_cores.empty() or cpu_to_core.empty()) {
+			const auto known = core_map;
+			const long half = Shared::coreCount / 2;
+			for (int i = 0; i < Shared::coreCount; i++) {
+				if (known.contains(i)) continue;
+				if (Shared::coreCount % 2 == 0 and i >= half and known.contains(i - half))
+					core_map[i] = known.at(i - half);
+				else
 					core_map[i] = (i * num_sensors) / Shared::coreCount;
-				}
 			}
 		}
 
