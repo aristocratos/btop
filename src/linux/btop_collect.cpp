@@ -2036,6 +2036,13 @@ namespace Gpu {
 			}
 		}
 
+		//? A suspended GPU can expose sysfs nodes but return no data. Both panels
+		//? expect a sample for each supported metric, even on the first poll.
+		static long long usage_percent(long long used, long long total) {
+			if (total <= 0) return 0;
+			return std::llround(std::clamp(used * 100.0 / total, 0.0, 100.0));
+		}
+
 		//? Match /sys/class/drm/cardN (no '-', all digits after "card"). Skips card1-DP-1, renderD*, etc.
 		static bool is_card_node(const string& fname) {
 			if (not fname.starts_with("card") or fname.size() <= 4) return false;
@@ -2184,10 +2191,7 @@ namespace Gpu {
 				if (not d.power.empty()) {
 					gpu.pwr_usage = read_ll(d.power) / 1000; //? microwatts → milliwatts
 					gpu.pwr_max_usage = std::max(gpu.pwr_max_usage, gpu.pwr_usage);
-					if (gpu.pwr_max_usage > 0) {
-						gpu.gpu_percent.at("gpu-pwr-totals").push_back(
-							std::clamp((long long)std::round((double)gpu.pwr_usage * 100.0 / (double)gpu.pwr_max_usage), 0LL, 100LL));
-					}
+					gpu.gpu_percent.at("gpu-pwr-totals").push_back(usage_percent(gpu.pwr_usage, gpu.pwr_max_usage));
 				}
 
 				if (d.has_freq) {
@@ -2197,10 +2201,7 @@ namespace Gpu {
 				if (d.has_vram) {
 					gpu.mem_total = read_ll(d.device / "mem_info_vram_total");
 					gpu.mem_used = read_ll(d.device / "mem_info_vram_used");
-					if (gpu.mem_total > 0) {
-						gpu.gpu_percent.at("gpu-vram-totals").push_back(
-							std::clamp((long long)std::round((double)gpu.mem_used * 100.0 / (double)gpu.mem_total), 0LL, 100LL));
-					}
+					gpu.gpu_percent.at("gpu-vram-totals").push_back(usage_percent(gpu.mem_used, gpu.mem_total));
 				}
 			}
 			return true;
