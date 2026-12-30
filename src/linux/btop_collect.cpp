@@ -24,6 +24,7 @@ tab-size = 4
 #include <fstream>
 #include <future>
 #include <iterator>
+#include <map>
 #include <numeric>
 #include <optional>
 #include <ranges>
@@ -38,6 +39,12 @@ tab-size = 4
 #include <net/if.h>
 #include <netdb.h>
 #include <sys/statvfs.h>
+#if defined(GPU_SUPPORT)
+	#include <linux/perf_event.h>
+	#include <sys/ioctl.h>
+	#include <sys/mman.h>
+	#include <sys/syscall.h>
+#endif
 #include <unistd.h>
 
 #include <fmt/format.h>
@@ -317,6 +324,40 @@ namespace Gpu {
 		uint32_t device_count = 0;
 		vector<device_paths> devices;
 	}
+
+	//? Apple Silicon (AGX) data collection on Asahi Linux.
+	//? The asahi DRM driver exposes no usage statistics through sysfs or fdinfo, so utilization
+	//? is derived from the DRM GPU scheduler tracepoints (drm_sched_job_run/drm_sched_job_done)
+	//? read through perf events. Needs CAP_PERFMON and CAP_DAC_READ_SEARCH (`make setcap`) or root.
+	namespace Asahi {
+		//? One perf ring buffer per cpu, shared by the "run" and "done" tracepoint events
+		struct cpu_ring {
+			int fd_run = -1;
+			int fd_done = -1;
+			void* base = nullptr;
+			size_t map_size = 0;
+		};
+
+		//? Tracepoint id and offsets of the fields we need inside the raw tracepoint record
+		struct tracepoint {
+			uint64_t id = 0;
+			int fence_context = -1;
+			int fence_seqno = -1;
+			int dev = -1;              //? optional, __data_loc string
+		};
+
+		bool initialized = false;
+		bool init();
+		bool shutdown();
+		template <bool is_init> bool collect(gpu_info* gpus_slice);
+		uint32_t device_count = 0;
+
+		string dev_name;               //? e.g. "406400000.gpu"
+		tracepoint tp_run, tp_done;
+		vector<cpu_ring> rings;
+		std::map<std::pair<uint64_t, uint64_t>, uint64_t> in_flight; //? {fence context, seqno} -> start time (ns)
+		uint64_t window_start = 0;     //? CLOCK_MONOTONIC ns of previous collect
+	}
 }
 
 #endif // GPU_SUPPORT
@@ -403,6 +444,10 @@ namespace Shared {
 
 		if (shown_gpus.contains("intel")) {
 			Gpu::Intel::init();
+		}
+
+		if (shown_gpus.contains("apple")) {
+			Gpu::Asahi::init();
 		}
 
 		if (not Gpu::gpu_names.empty()) {
@@ -2211,6 +2256,341 @@ namespace Gpu {
 		template bool collect<1>(gpu_info*);
 	}
 
+	namespace Asahi {
+		//? Jobs without a matching "done" event after this long are assumed lost
+		constexpr uint64_t stale_job_ns = 30'000'000'000ull;
+		constexpr size_t ring_data_bytes = 1 << 20; //? wanted ring buffer size per cpu, halved until the kernel accepts it
+		constexpr uint64_t ring_full_margin = 1024; //? a ring with less free space than this is considered overflowed
+
+		//? Read a whole file, empty string on any error. Unlike Tools::readfile() this never throws,
+		//? tracefs is not accessible at all without privileges.
+		static string read_text(const std::filesystem::path& path) {
+			std::ifstream file(path);
+			if (not file.good()) return "";
+			return string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+		}
+
+		static uint64_t monotonic_ns() {
+			struct timespec ts{};
+			clock_gettime(CLOCK_MONOTONIC, &ts);
+			return (uint64_t)ts.tv_sec * 1'000'000'000ull + (uint64_t)ts.tv_nsec;
+		}
+
+		//? Parse id and field offsets of a gpu_scheduler tracepoint from tracefs
+		static bool read_tracepoint(const string& name, tracepoint& tp) {
+			for (const string_view root : {"/sys/kernel/tracing", "/sys/kernel/debug/tracing"}) {
+				const auto dir = std::filesystem::path(root) / "events/gpu_scheduler" / name;
+				const string id = read_text(dir / "id");
+				const string format = read_text(dir / "format");
+				if (id.empty() or format.empty()) continue;
+
+				try {
+					tp.id = std::stoull(id);
+				} catch (const std::exception&) {
+					continue;
+				}
+
+				//? Lines look like: "field:u64 fence_context;  offset:24;  size:8;  signed:0;"
+				const auto field_offset = [&](const string_view field) -> int {
+					const auto pos = format.find(fmt::format(" {};", field));
+					if (pos == string::npos) return -1;
+					const auto off = format.find("offset:", pos);
+					if (off == string::npos or off > format.find('\n', pos)) return -1;
+					try {
+						return std::stoi(format.substr(off + 7));
+					} catch (const std::exception&) {
+						return -1;
+					}
+				};
+				tp.fence_context = field_offset("fence_context");
+				tp.fence_seqno = field_offset("fence_seqno");
+				tp.dev = field_offset("dev");
+				return tp.fence_context >= 0 and tp.fence_seqno >= 0;
+			}
+			return false;
+		}
+
+		static int open_tracepoint(uint64_t id, int cpu) {
+			struct perf_event_attr attr{};
+			attr.size = sizeof(attr);
+			attr.type = PERF_TYPE_TRACEPOINT;
+			attr.config = id;
+			attr.sample_period = 1;
+			attr.sample_type = PERF_SAMPLE_TIME | PERF_SAMPLE_RAW;
+			attr.use_clockid = 1;
+			attr.clockid = CLOCK_MONOTONIC;
+			return (int)syscall(SYS_perf_event_open, &attr, -1, cpu, -1, PERF_FLAG_FD_CLOEXEC);
+		}
+
+		static void close_rings() {
+			for (auto& ring : rings) {
+				if (ring.base != nullptr) munmap(ring.base, ring.map_size);
+				if (ring.fd_done >= 0) close(ring.fd_done);
+				if (ring.fd_run >= 0) close(ring.fd_run);
+			}
+			rings.clear();
+		}
+
+		//? Open both tracepoints on every cpu, returns false if none could be opened
+		static bool open_rings() {
+			const size_t page_size = (size_t)sysconf(_SC_PAGESIZE);
+			const long cpu_count = sysconf(_SC_NPROCESSORS_CONF);
+			for (int cpu = 0; cpu < cpu_count; ++cpu) {
+				cpu_ring ring;
+				ring.fd_run = open_tracepoint(tp_run.id, cpu);
+				if (ring.fd_run < 0) {
+					if (errno == ENODEV) continue; //? offline cpu
+					Logger::debug("Asahi GPU: perf_event_open failed: {}", strerror(errno));
+					close_rings();
+					return false;
+				}
+				ring.fd_done = open_tracepoint(tp_done.id, cpu);
+				//? One metadata page followed by a power of two number of data pages. Without CAP_IPC_LOCK
+				//? the size is limited by perf_event_mlock_kb and RLIMIT_MEMLOCK, so shrink until it fits.
+				void* base = MAP_FAILED;
+				for (size_t data_pages = std::bit_ceil(max<size_t>(ring_data_bytes / page_size, 2)); ring.fd_done >= 0 and data_pages >= 2; data_pages /= 2) {
+					ring.map_size = (1 + data_pages) * page_size;
+					base = mmap(nullptr, ring.map_size, PROT_READ | PROT_WRITE, MAP_SHARED, ring.fd_run, 0);
+					if (base != MAP_FAILED) break;
+				}
+				if (base == MAP_FAILED or ioctl(ring.fd_done, PERF_EVENT_IOC_SET_OUTPUT, ring.fd_run) != 0) {
+					Logger::debug("Asahi GPU: failed to set up perf ring buffer: {}", strerror(errno));
+					if (base != MAP_FAILED) munmap(base, ring.map_size);
+					if (ring.fd_done >= 0) close(ring.fd_done);
+					close(ring.fd_run);
+					close_rings();
+					return false;
+				}
+				ring.base = base;
+				rings.push_back(ring);
+			}
+			return not rings.empty();
+		}
+
+		static string device_name(const std::filesystem::path& device) {
+			static const array<std::pair<string_view, string_view>, 8> socs {{
+				{"agx-t8103", "M1"}, {"agx-t6000", "M1 Pro"}, {"agx-t6001", "M1 Max"}, {"agx-t6002", "M1 Ultra"},
+				{"agx-t8112", "M2"}, {"agx-t6020", "M2 Pro"}, {"agx-t6021", "M2 Max"}, {"agx-t6022", "M2 Ultra"},
+			}};
+			const string compatible = read_text(device / "of_node/compatible");
+			for (const auto& [code, name] : socs) {
+				if (compatible.contains(code)) return fmt::format("Apple {} GPU", name);
+			}
+			return "Apple AGX GPU";
+		}
+
+		bool init() {
+			if (initialized) return false;
+
+			//? Find the DRM card driven by the asahi driver
+			std::error_code ec;
+			std::filesystem::path device;
+			for (const auto& entry : std::filesystem::directory_iterator("/sys/class/drm", ec)) {
+				const string fname = entry.path().filename().string();
+				if (not fname.starts_with("card") or fname.contains('-')) continue;
+				const auto driver = std::filesystem::read_symlink(entry.path() / "device/driver", ec);
+				if (ec or driver.filename() != "asahi") continue;
+				device = std::filesystem::canonical(entry.path() / "device", ec);
+				if (not ec) break;
+				device.clear();
+			}
+			if (device.empty()) {
+				Logger::debug("Asahi GPU: no device using the asahi driver found");
+				return false;
+			}
+			dev_name = device.filename().string();
+
+			if (not read_tracepoint("drm_sched_job_run", tp_run) or not read_tracepoint("drm_sched_job_done", tp_done) or not open_rings()) {
+				Logger::info("Asahi GPU: found {} but can't read the GPU scheduler tracepoints, "
+					"GPU monitoring requires running `make setcap`, `make setuid` or running as root", dev_name);
+				return false;
+			}
+
+			device_count = 1;
+			const size_t index = gpus.size();
+			gpus.resize(index + device_count);
+			gpu_names.resize(index + device_count);
+			gpu_names[index] = device_name(device);
+
+			initialized = true;
+			window_start = monotonic_ns();
+			Asahi::collect<1>(gpus.data() + index);
+
+			return true;
+		}
+
+		bool shutdown() {
+			if (not initialized) return false;
+			close_rings();
+			in_flight.clear();
+			initialized = false;
+			return true;
+		}
+
+		struct sched_event {
+			uint64_t time;
+			bool is_run;
+			std::pair<uint64_t, uint64_t> fence;
+		};
+
+		//? Decode one PERF_RECORD_SAMPLE body: { u64 time; u32 size; char data[size]; }
+		//? "time" is set for every well-formed sample, also the ones that are filtered out
+		static void parse_sample(const vector<char>& record, vector<sched_event>& events, uint64_t& time) {
+			const size_t header = sizeof(perf_event_header);
+			if (record.size() < header + sizeof(uint64_t) + sizeof(uint32_t)) return;
+			uint32_t raw_size;
+			memcpy(&time, record.data() + header, sizeof(time));
+			memcpy(&raw_size, record.data() + header + sizeof(time), sizeof(raw_size));
+			const char* raw = record.data() + header + sizeof(time) + sizeof(raw_size);
+			if (raw_size > record.size() - (size_t)(raw - record.data())) return;
+
+			const auto read_field = [&]<typename T>(int offset, T& value) {
+				if (offset < 0 or (size_t)offset + sizeof(T) > raw_size) return false;
+				memcpy(&value, raw + offset, sizeof(T));
+				return true;
+			};
+
+			//? Every tracepoint record starts with its u16 event id
+			uint16_t type;
+			if (not read_field(0, type)) return;
+			const bool is_run = type == tp_run.id;
+			if (not is_run and type != tp_done.id) return;
+			const tracepoint& tp = is_run ? tp_run : tp_done;
+
+			//? Ignore jobs of other GPUs using the DRM scheduler, "done" events are matched by fence
+			if (is_run and tp.dev >= 0) {
+				uint32_t loc; //? __data_loc: offset in low 16 bits, length including NUL in high 16 bits
+				if (not read_field(tp.dev, loc)) return;
+				const size_t str_off = loc & 0xffff, str_len = loc >> 16;
+				if (str_len == 0 or str_off + str_len > raw_size) return;
+				if (string_view(raw + str_off, strnlen(raw + str_off, str_len)) != dev_name) return;
+			}
+
+			sched_event event{time, is_run, {}};
+			if (read_field(tp.fence_context, event.fence.first) and read_field(tp.fence_seqno, event.fence.second))
+				events.push_back(event);
+		}
+
+		//? Read all pending records of a ring buffer.
+		//? "lost" is set if the kernel reports records dropped before the ones read now.
+		//? Returns the time of the last record if the ring was full, meaning that later records
+		//? were dropped and the ring only covers the time up to that point, otherwise UINT64_MAX.
+		static uint64_t drain_ring(cpu_ring& ring, vector<sched_event>& events, bool& lost) {
+			auto* meta = static_cast<perf_event_mmap_page*>(ring.base);
+			const char* data = static_cast<const char*>(ring.base) + meta->data_offset;
+			const uint64_t size = meta->data_size;
+			const uint64_t head = __atomic_load_n(&meta->data_head, __ATOMIC_ACQUIRE);
+			uint64_t tail = meta->data_tail;
+			const bool full = size > 0 and head - tail + ring_full_margin > size;
+			uint64_t last_time = 0;
+			vector<char> record;
+
+			const auto copy_out = [&](uint64_t pos, char* dest, size_t len) {
+				const uint64_t start = pos % size;
+				const size_t first = (size_t)min<uint64_t>(len, size - start);
+				memcpy(dest, data + start, first);
+				memcpy(dest + first, data, len - first);
+			};
+
+			while (size > 0 and head - tail >= sizeof(perf_event_header)) {
+				perf_event_header hdr;
+				copy_out(tail, reinterpret_cast<char*>(&hdr), sizeof(hdr));
+				if (hdr.size < sizeof(hdr) or hdr.size > head - tail) {
+					//? Corrupt stream, skip everything
+					tail = head;
+					lost = true;
+					break;
+				}
+				if (hdr.type == PERF_RECORD_SAMPLE) {
+					record.resize(hdr.size);
+					copy_out(tail, record.data(), hdr.size);
+					parse_sample(record, events, last_time);
+				}
+				else if (hdr.type == PERF_RECORD_LOST) {
+					lost = true;
+				}
+				tail += hdr.size;
+			}
+			__atomic_store_n(&meta->data_tail, tail, __ATOMIC_RELEASE);
+			return full ? last_time : UINT64_MAX;
+		}
+
+		template <bool is_init> bool collect(gpu_info* gpus_slice) {
+			if (not initialized) return false;
+			auto& gpu = *gpus_slice;
+
+			if constexpr(is_init) {
+				gpu.supported_functions = {
+					.gpu_utilization = true,
+					.mem_utilization = false,
+					.gpu_clock = false,
+					.mem_clock = false,
+					.pwr_usage = false,
+					.pwr_state = false,
+					.temp_info = false,
+					.mem_total = false,
+					.mem_used = false,
+					.pcie_txrx = false,
+					.encoder_utilization = false,
+					.decoder_utilization = false
+				};
+
+				//? Nothing to measure yet on init, just discard what's already in the ring buffers
+				vector<sched_event> discard;
+				bool lost = false;
+				for (auto& ring : rings) drain_ring(ring, discard, lost);
+				window_start = monotonic_ns();
+				gpu.gpu_percent.at("gpu-totals").push_back(0);
+				gpu.pwr_usage = 0;
+				return true;
+			}
+
+			//? GPU utilization: share of the time since last collect with at least one job on the hardware
+			vector<sched_event> events;
+			bool lost = false;
+			uint64_t covered_end = UINT64_MAX;
+			for (auto& ring : rings) {
+				covered_end = min(covered_end, drain_ring(ring, events, lost));
+			}
+			std::ranges::stable_sort(events, {}, &sched_event::time);
+
+			//? Records dropped earlier means that the list of running jobs can't be trusted
+			if (lost) in_flight.clear();
+
+			//? If a ring overflowed during this period only the time up to its last record is fully
+			//? covered, the utilization of that part is then used for the whole period.
+			const bool overflowed = covered_end != UINT64_MAX;
+			const uint64_t now = max(monotonic_ns(), window_start + 1);
+			const uint64_t window_end = overflowed ? clamp(covered_end, window_start + 1, now) : now;
+			uint64_t busy = 0;
+			uint64_t busy_since = window_start; //? only meaningful while in_flight is not empty
+			for (const auto& event : events) {
+				if (event.time > window_end and overflowed) break;
+				const uint64_t time = clamp(event.time, window_start, window_end);
+				if (event.is_run) {
+					if (in_flight.empty()) busy_since = time;
+					in_flight.insert_or_assign(event.fence, time);
+				}
+				else if (in_flight.erase(event.fence) > 0 and in_flight.empty()) {
+					busy += time - busy_since;
+				}
+			}
+			if (not in_flight.empty()) busy += window_end - busy_since;
+
+			gpu.gpu_percent.at("gpu-totals").push_back(clamp((long long)round((double)busy * 100.0 / (double)(window_end - window_start)), 0ll, 100ll));
+
+			//? Forget jobs whose "done" record was dropped so they can't pin the utilization at 100%
+			if (overflowed) in_flight.clear();
+			else std::erase_if(in_flight, [&](const auto& job) { return now - job.second > stale_job_ns; });
+			window_start = now;
+
+			return true;
+		}
+
+		template bool collect<0>(gpu_info*);
+		template bool collect<1>(gpu_info*);
+	}
+
 	//? Collect data from GPU-specific libraries
 	auto collect(bool no_update) -> vector<gpu_info>& {
 		if (Runner::stopping or (no_update and not gpus.empty())) return gpus;
@@ -2222,6 +2602,7 @@ namespace Gpu {
 		Rsmi::collect<0>(gpus.data() + Nvml::device_count); // size = Rsmi::device_count
 		Asysfs::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count); // size = Asysfs::device_count
 		Intel::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count + Asysfs::device_count); // size = Intel::device_count
+		Asahi::collect<0>(gpus.data() + Nvml::device_count + Rsmi::device_count + Asysfs::device_count + Intel::device_count); // size = Asahi::device_count
 
 		//* Calculate average usage
 		long long avg = 0;

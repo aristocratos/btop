@@ -461,6 +461,8 @@ See [GPU compatibility](#gpu-compatibility) section for more about compiling wit
 
    Btop++ supports Nvidia and AMD GPUs and Intel IGPUs out of the box on Linux x86_64, provided you have the correct drivers and libraries.
 
+   Apple Silicon GPUs are supported on Asahi Linux (aarch64). The `asahi` kernel driver doesn't expose any usage statistics, so only GPU utilization is shown, derived from the DRM GPU scheduler tracepoints. This requires extended capabilities or root, see `make setcap` below.
+
    Gpu support for Nvidia or AMD will not work when static linking glibc (or musl, etc.)!
 
    For x86_64 Linux the flag `GPU_SUPPORT` is automatically set to `true`, to manually disable gpu support set the flag to false, like:
