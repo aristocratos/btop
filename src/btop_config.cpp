@@ -208,6 +208,9 @@ namespace Config {
 
 		{"mem_below_net",		"#* Show mem box below net box instead of above."},
 
+		{"mem_on_top",			"#* Show mem box as a full-width row at the top of the screen, with the proc box below it.\n"
+									"#* Only has an effect when both the cpu and net boxes are hidden."},
+
 		{"zfs_arc_cached",		"#* Count ZFS ARC in cached and available memory."},
 
 		{"show_swap", 			"#* If swap memory should be shown in memory box."},
@@ -343,6 +346,7 @@ namespace Config {
 		{"background_update", true},
 		{"mem_graphs", true},
 		{"mem_below_net", false},
+		{"mem_on_top", false},
 		{"zfs_arc_cached", true},
 		{"show_swap", true},
 		{"swap_disk", true},
