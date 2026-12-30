@@ -170,7 +170,7 @@ namespace Config {
 
 		{"show_uptime", 		"#* Shows the system uptime in the CPU box."},
 
-		{"show_cpu_watts",		"#* Shows the CPU package current power consumption in watts. Requires running `make setcap` or `make setuid` or running with sudo."},
+		{"show_cpu_watts",		"#* Shows the CPU package current power consumption in watts, summed over all packages (sockets). Requires running `make setcap` or `make setuid` or running with sudo."},
 
 		{"check_temp", 			"#* Show cpu temperature."},
 
