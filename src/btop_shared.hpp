@@ -339,7 +339,7 @@ namespace Net {
 	};
 
 	class IfAddrsPtr {
-		struct ifaddrs* ifaddr;
+		struct ifaddrs* ifaddr = nullptr;
 		int status;
 	public:
 		IfAddrsPtr() { status = getifaddrs(&ifaddr); }
