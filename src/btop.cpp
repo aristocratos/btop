@@ -548,7 +548,7 @@ namespace Runner {
 						if (Global::debug) debug_timer("cpu", draw_begin);
 
 						//? Draw box
-						if (not pause_output) {
+						if (not pause_output and Cpu::shown) {
 							output += Cpu::draw(
 								cpu,
 #if defined(GPU_SUPPORT)
