@@ -196,6 +196,9 @@ namespace Gpu {
 	}
 	#endif
 
+	//* Notify GPU backends whether any view is consuming GPU data
+	void set_sampling_active(bool active);
+
 	//* Collect gpu stats and temperatures
     auto collect(bool no_update = false) -> vector<gpu_info>&;
 
