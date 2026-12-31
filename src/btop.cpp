@@ -862,9 +862,7 @@ static auto configure_tty_mode(std::optional<bool> force_tty) {
 	{
 		const auto config_dir = Config::get_config_dir();
 
-		if (cli.config_file.has_value()) {
-			Config::conf_file = cli.config_file.value();
-		} else if (config_dir.has_value()) {
+		if (config_dir.has_value()) {
 			Config::conf_dir = config_dir.value();
 			Config::conf_file = Config::conf_dir / "btop.conf";
 
@@ -881,6 +879,10 @@ static auto configure_tty_mode(std::optional<bool> force_tty) {
 				Theme::user_theme_dir.clear();
 				Logger::warning("Failed to create user theme directory: {}", error.message());
 			}
+		}
+
+		if (cli.config_file.has_value()) {
+			Config::conf_file = cli.config_file.value();
 		}
 	}
 
