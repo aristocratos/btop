@@ -74,7 +74,7 @@ jobs:
           persist-credentials: false
 
       - name: Install mold
-        uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038 # v1
+        uses: rui314/setup-mold@994fdadcbca47d3bda98b229de2e82f050bd4bdf # v1
 
       - name: Install gcc
         if: matrix.cxx == 'g++' && contains(matrix.version, '16')
